@@ -26,6 +26,7 @@ func (a *App) Status() (monitor.Status, error) {
 	return a.rec.Status(), nil
 }
 func (a *App) Defaults() monitor.Config { return monitor.Defaults() }
+func (a *App) DataDirectory() string    { return a.dir }
 func (a *App) SetPaused(v bool) error {
 	if err := a.check(); err != nil {
 		return err

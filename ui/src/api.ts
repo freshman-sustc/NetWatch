@@ -25,6 +25,7 @@ export type Results<T> = {items:T[]; total:number}
 interface API {
   Status():Promise<Status>
   Defaults():Promise<Config>
+  DataDirectory():Promise<string>
   SetPaused(v:boolean):Promise<void>
   Configure(c:Config):Promise<void>
   Overview(w:Span):Promise<Overview>

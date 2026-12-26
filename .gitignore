@@ -13,6 +13,8 @@ coverage.*
 *.sqlite*
 *.db*
 *.log
+NetWatch-data/
+NetWatch.portable
 .env*
 *.csv
 NetWatch-*.html

@@ -126,12 +126,29 @@ func (a *App) ExitApp() {
 	wr.Quit(a.ctx)
 }
 
-func run() error {
+// A marker beside the executable keeps both SQLite and WebView state on the
+// same drive. No registry writes or changes to the system profile are needed.
+func dataDirectory() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	parent := filepath.Dir(exe)
+	if marker, err := os.Stat(filepath.Join(parent, "NetWatch.portable")); err == nil && !marker.IsDir() {
+		return filepath.Join(parent, "NetWatch-data"), nil
+	}
 	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "NetWatch"), nil
+}
+
+func run() error {
+	dir, err := dataDirectory()
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(base, "NetWatch")
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
