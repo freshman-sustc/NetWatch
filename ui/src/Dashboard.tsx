@@ -8,6 +8,7 @@ import {
   CircleCheck,
   Globe2,
   Network,
+  Wifi,
   PackageX,
   RadioTower,
   Router,
@@ -162,7 +163,14 @@ function LinkPanel({ state, last }: { state: Status; last: Overview['latest'] })
     <section className="panel links">
       <div className="heading">
         <h2>链路状态</h2>
-        <Network size={18} className="subtle" />
+        {v && v.wifi >= 0 ? (
+          <small className="noteWifi" title="主目标所用无线网卡的连接质量">
+            <Wifi size={15} />
+            {v.wifi}%
+          </small>
+        ) : (
+          <Network size={18} className="subtle" />
+        )}
       </div>
       <LinkRow
         icon={Router}

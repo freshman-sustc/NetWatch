@@ -21,14 +21,14 @@ var (
 
 // Use the interface that actually routes to the primary target. Do not silently
 // attribute connectivity to some other adapter on VPN or multi-homed systems.
-func gatewayFor(target string) string {
+func linkFor(target string) (string, int) {
 	ip, err := netip.ParseAddr(target)
 	if err != nil || !ip.Is4() {
-		return ""
+		return "", Skipped
 	}
 	var index uint32
 	if windows.GetBestInterfaceEx(&windows.SockaddrInet4{Addr: ip.As4()}, &index) != nil {
-		return ""
+		return "", Skipped
 	}
 	size := uint32(15000)
 	for attempt := 0; attempt < 3; attempt++ {
@@ -39,11 +39,15 @@ func gatewayFor(target string) string {
 			continue
 		}
 		if err != nil {
-			return ""
+			return "", Skipped
 		}
 		for a := first; a != nil; a = a.Next {
 			if a.IfIndex != index || a.OperStatus != windows.IfOperStatusUp {
 				continue
+			}
+			signal := Skipped
+			if a.IfType == windows.IF_TYPE_IEEE80211 && a.AdapterName != nil {
+				signal = wifiQuality(windows.BytePtrToString(a.AdapterName))
 			}
 			for gw := a.FirstGatewayAddress; gw != nil; gw = gw.Next {
 				if gw.Address.Sockaddr == nil {
@@ -51,13 +55,14 @@ func gatewayFor(target string) string {
 				}
 				ip := gw.Address.IP().To4()
 				if ip != nil && !ip.IsUnspecified() {
-					return ip.String()
+					return ip.String(), signal
 				}
 			}
+			return "", signal
 		}
 		break
 	}
-	return ""
+	return "", Skipped
 }
 
 func echo(target string, timeout int) int {
@@ -113,8 +118,10 @@ func connect(ctx context.Context, target string, timeout time.Duration) int {
 func Probe(ctx context.Context, c Config) Sample {
 	s := Sample{At: time.Now().UnixMilli(), Primary: c.Primary, Backup: c.Backup, Host: c.Host, Gateway: c.Gateway,
 		Interval: c.Interval, Threshold: c.Threshold, TCP: Skipped}
+	gateway, signal := linkFor(s.Primary)
+	s.WiFi = signal
 	if s.Gateway == "" {
-		s.Gateway = gatewayFor(s.Primary)
+		s.Gateway = gateway
 	}
 	timeout := time.Duration(c.Timeout) * time.Millisecond
 	var wg sync.WaitGroup

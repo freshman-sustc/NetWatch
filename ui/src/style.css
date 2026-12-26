@@ -114,6 +114,41 @@ footer,
   display: flex;
   align-items: center;
 }
+.noteWifi {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.hours {
+  padding: 0 21px 14px;
+}
+.hours p {
+  font-size: 12px;
+}
+.hours > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 5px;
+}
+.hours > div > div {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.hours b {
+  color: var(--secondary);
+}
+.hours i {
+  display: block;
+  width: 70%;
+  max-width: 32px;
+  margin: 3px auto;
+  border-radius: 3px;
+}
 h1,
 h2,
 h3,

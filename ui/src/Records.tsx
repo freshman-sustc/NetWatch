@@ -143,6 +143,25 @@ export default function Records({ events, window: w, change, open, fail, back }:
             </select>
           </label>
         </div>
+        {events && result.total > 0 && result.hours && (
+          <section className="hours" aria-label="异常时间分布">
+            <p>按事件开始时间分布 · 跨天按小时合计</p>
+            <div>
+              {result.hours.map((n, i) => (
+                <div key={i} title={i + ' 时 · ' + n + ' 次'}>
+                  {n > 0 && <b>{n}</b>}
+                  <i
+                    style={{
+                      height: Math.max(2, (46 * n) / Math.max(1, ...result.hours!)),
+                      background: n ? 'var(--blue)' : 'var(--line)',
+                    }}
+                  />
+                  <span>{String(i).padStart(2, '0')}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         {events ? (
           <div className="eventRow tableHead">
             <span>事件</span>
@@ -222,6 +241,7 @@ export default function Records({ events, window: w, change, open, fail, back }:
               ['系统解析', detail.host, latency(detail.d)],
               ['TCP 复核', '端口 443', detail.tcp === -2 ? '无需复核' : latency(detail.tcp)],
               ['相邻抖动', detail.gap ? '片段起点' : '', latency(detail.jitter)],
+              ['Wi-Fi 信号', '主目标路由', detail.wifi >= 0 ? detail.wifi + '%' : '—'],
             ].map(([title, target, time]) => (
               <div key={title}>
                 <dt>{title}</dt>

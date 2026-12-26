@@ -21,6 +21,7 @@ export type Sample = {
   g: number
   d: number
   tcp: number
+  wifi: number
   jitter: number
   kind: Kind
   interval: number
@@ -71,7 +72,7 @@ export type Overview = {
   latest: Sample | null
 }
 type Page = { window: Span; kind: string; offset: number; limit: number }
-export type Results<T> = { items: T[]; total: number }
+export type Results<T> = { items: T[]; total: number; hours?: number[] }
 
 interface API {
   Status(): Promise<Status>

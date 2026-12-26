@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS samples(
   p INTEGER NOT NULL, b INTEGER NOT NULL, g INTEGER NOT NULL, d INTEGER NOT NULL,
   tcp INTEGER NOT NULL, jitter INTEGER NOT NULL, kind TEXT NOT NULL,
   target TEXT NOT NULL, backup TEXT NOT NULL, gateway TEXT NOT NULL, host TEXT NOT NULL,
-  interval INTEGER NOT NULL, threshold INTEGER NOT NULL, gap INTEGER NOT NULL
+  interval INTEGER NOT NULL, threshold INTEGER NOT NULL, gap INTEGER NOT NULL,
+  wifi INTEGER NOT NULL DEFAULT -2
 );
 CREATE INDEX IF NOT EXISTS sample_time ON samples(at);
 CREATE TABLE IF NOT EXISTS incidents(
@@ -28,9 +29,9 @@ CREATE TABLE IF NOT EXISTS incidents(
 );
 CREATE INDEX IF NOT EXISTS incident_time ON incidents(start);
 CREATE INDEX IF NOT EXISTS incident_kind ON incidents(kind,start);
-PRAGMA user_version=1;`
+PRAGMA user_version=2;`
 
-const sampleCols = `at,p,b,g,d,tcp,jitter,kind,target,backup,gateway,host,interval,threshold,gap`
+const sampleCols = `at,p,b,g,d,tcp,jitter,kind,target,backup,gateway,host,interval,threshold,gap,wifi`
 
 type Store struct {
 	db     *sql.DB
@@ -50,10 +51,14 @@ func Open(dir string) (*Store, error) {
 	if err = db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return fail(err)
 	}
-	if version > 1 {
+	if version > 2 {
 		return fail(fmt.Errorf("数据库版本较新，请使用更新的 NetWatch"))
 	}
-	if _, err = db.Exec("PRAGMA journal_mode=WAL;" + schema); err != nil {
+	migration := ""
+	if version == 1 {
+		migration = "ALTER TABLE samples ADD COLUMN wifi INTEGER NOT NULL DEFAULT -2;"
+	}
+	if _, err = db.Exec("PRAGMA journal_mode=WAL; BEGIN;" + migration + schema + " COMMIT;"); err != nil {
 		return fail(err)
 	}
 	// A crashed or killed instance left no evidence beyond its last sample.
@@ -141,9 +146,9 @@ func (s *Store) Record(row Sample) (Sample, error) {
 		return row, err
 	}
 	defer tx.Rollback()
-	_, err = tx.Exec("INSERT INTO samples("+sampleCols+") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+	_, err = tx.Exec("INSERT INTO samples("+sampleCols+") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
 		row.At, row.P, row.B, row.G, row.D, row.TCP, row.Jitter, row.Kind, row.Primary, row.Backup, row.Gateway,
-		row.Host, row.Interval, row.Threshold, row.Gap)
+		row.Host, row.Interval, row.Threshold, row.Gap, row.WiFi)
 	if err != nil {
 		return row, err
 	}

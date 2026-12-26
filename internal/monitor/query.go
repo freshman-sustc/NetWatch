@@ -3,6 +3,7 @@ package monitor
 import (
 	"database/sql"
 	"fmt"
+	"time"
 )
 
 type Stats struct {
@@ -32,6 +33,7 @@ type Point struct {
 }
 
 type Overview struct {
+	Hours  []int      `json:"hours,omitempty"`
 	Window Window     `json:"window"`
 	Stats  Stats      `json:"stats"`
 	Points []Point    `json:"points"`
@@ -46,8 +48,9 @@ type Page struct {
 	Limit  int    `json:"limit"`
 }
 type Results[T any] struct {
-	Total int `json:"total"`
-	Items []T `json:"items"`
+	Hours []int `json:"hours,omitempty"`
+	Total int   `json:"total"`
+	Items []T   `json:"items"`
 }
 
 func (p Page) validate() error {
@@ -70,7 +73,7 @@ type scanner interface{ Scan(...any) error }
 func scanSample(r scanner) (Sample, error) {
 	var s Sample
 	err := r.Scan(&s.At, &s.P, &s.B, &s.G, &s.D, &s.TCP, &s.Jitter, &s.Kind, &s.Primary, &s.Backup, &s.Gateway,
-		&s.Host, &s.Interval, &s.Threshold, &s.Gap)
+		&s.Host, &s.Interval, &s.Threshold, &s.Gap, &s.WiFi)
 	return s, err
 }
 
@@ -78,7 +81,7 @@ func filter(p Page, events bool) (string, []any) {
 	where := "at BETWEEN ? AND ?"
 	args := []any{p.Window.From, p.Window.To}
 	if events {
-		where = "(CASE WHEN end=0 THEN last ELSE end END)>=? AND start<=?"
+		where = "(CASE WHEN end=0 OR end=last THEN last ELSE end-1 END)>=? AND start<=?"
 	}
 	if p.Kind == "abnormal" {
 		where += " AND kind<>'ok'"
@@ -129,12 +132,33 @@ func (s *Store) Events(p Page) (res Results[Incident], err error) {
 	}
 	defer tx.Rollback()
 	where, args := filter(p, true)
-	err = tx.QueryRow("SELECT count(*) FROM incidents WHERE "+where, args...).Scan(&res.Total)
+	res.Hours, err = hourly(tx, where, args)
+	for _, n := range res.Hours {
+		res.Total += n
+	}
 	if err != nil {
 		return
 	}
 	res.Items, err = readEvents(tx, where, args, p.Limit, p.Offset)
 	return
+}
+
+// Use local clock hours at the instant of each event, including daylight saving changes.
+func hourly(tx *sql.Tx, where string, args []any) ([]int, error) {
+	hours := make([]int, 24)
+	rows, err := tx.Query("SELECT start FROM incidents WHERE "+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var start int64
+		if err = rows.Scan(&start); err != nil {
+			return nil, err
+		}
+		hours[time.UnixMilli(start).Local().Hour()]++
+	}
+	return hours, rows.Err()
 }
 
 func readEvents(tx *sql.Tx, where string, args []any, limit, offset int) ([]Incident, error) {
@@ -155,9 +179,9 @@ func readEvents(tx *sql.Tx, where string, args []any, limit, offset int) ([]Inci
 	return items, rows.Err()
 }
 
-func (s *Store) Overview(w Window) (o Overview, err error) { return s.overview(w, 5) }
+func (s *Store) Overview(w Window) (o Overview, err error) { return s.overview(w, false) }
 
-func (s *Store) overview(w Window, events int) (o Overview, err error) {
+func (s *Store) overview(w Window, report bool) (o Overview, err error) {
 	if err = w.Validate(); err != nil {
 		return
 	}
@@ -175,9 +199,19 @@ func (s *Store) overview(w Window, events int) (o Overview, err error) {
 		return
 	}
 	where, args := filter(Page{Window: w}, true)
-	o.Events, err = readEvents(tx, where, args, events, 0)
+	limit := 5
+	if report {
+		limit = 100
+	}
+	o.Events, err = readEvents(tx, where, args, limit, 0)
 	if err != nil {
 		return
+	}
+	if report {
+		o.Hours, err = hourly(tx, where, args)
+		if err != nil {
+			return
+		}
 	}
 	// Overlapping incidents count once. Duration is clipped to the selected
 	// range; for an open incident only use evidence through the last sample.

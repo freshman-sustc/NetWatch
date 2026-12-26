@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -74,7 +75,7 @@ func (s *Store) writeCSV(out io.Writer, w Window) error {
 	}
 	writer := csv.NewWriter(out)
 	writer.UseCRLF = true
-	if err := writer.Write([]string{"本地时间", "UTC 偏移", "状态", "主目标 ms", "备用目标 ms", "网关 ms", "DNS ms", "TCP 复核 ms", "抖动 ms", "主目标", "备用目标", "网关", "解析域名", "采样间隔 s", "阈值 ms", "新片段"}); err != nil {
+	if err := writer.Write([]string{"本地时间", "UTC 偏移", "状态", "主目标 ms", "备用目标 ms", "网关 ms", "DNS ms", "TCP 复核 ms", "抖动 ms", "主目标", "备用目标", "网关", "解析域名", "采样间隔 s", "阈值 ms", "新片段", "Wi-Fi 信号 %"}); err != nil {
 		return err
 	}
 	cell := func(v int) string {
@@ -88,7 +89,7 @@ func (s *Store) writeCSV(out io.Writer, w Window) error {
 	}
 	err := s.WalkSamples(w, func(v Sample) error {
 		t := time.UnixMilli(v.At).Local()
-		return writer.Write([]string{t.Format("2006-01-02 15:04:05.000"), t.Format("UTC-07:00"), names[v.Kind], cell(v.P), cell(v.B), cell(v.G), cell(v.D), cell(v.TCP), cell(v.Jitter), v.Primary, v.Backup, v.Gateway, v.Host, cell(v.Interval), cell(v.Threshold), strconv.FormatBool(v.Gap)})
+		return writer.Write([]string{t.Format("2006-01-02 15:04:05.000"), t.Format("UTC-07:00"), names[v.Kind], cell(v.P), cell(v.B), cell(v.G), cell(v.D), cell(v.TCP), cell(v.Jitter), v.Primary, v.Backup, v.Gateway, v.Host, cell(v.Interval), cell(v.Threshold), strconv.FormatBool(v.Gap), cell(v.WiFi)})
 	})
 	if err != nil {
 		return err
@@ -113,7 +114,7 @@ type reportData struct {
 }
 
 func (s *Store) writeReport(out io.Writer, w Window) error {
-	o, err := s.overview(w, 100)
+	o, err := s.overview(w, true)
 	if err != nil {
 		return err
 	}
@@ -131,6 +132,7 @@ func (s *Store) writeReport(out io.Writer, w Window) error {
 		prev = v
 	}
 	funcs := template.FuncMap{
+		"scale": func(n int) int { return 76 * n / max(1, slices.Max(o.Hours)) },
 		"stamp": stamp, "ms": metric, "duration": duration, "label": func(k string) string { return names[k] },
 		"span": func(e Incident) string {
 			if e.End == 0 {

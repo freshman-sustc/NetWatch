@@ -21,6 +21,10 @@ func TestLiveProbe(t *testing.T) {
 	}
 	s := Probe(context.Background(), Defaults())
 	s.prepare(nil)
+	if s.WiFi != Skipped && (s.WiFi < 0 || s.WiFi > 100) {
+		t.Fatalf("invalid wireless quality: %d", s.WiFi)
+	}
+	t.Logf("Wi-Fi quality available on routed interface: %t", s.WiFi >= 0)
 	t.Logf("gateway available=%t; gateway=%d primary=%d backup=%d dns=%d tcp=%d; status=%s",
 		s.Gateway != "", s.G, s.P, s.B, s.D, s.TCP, s.Kind)
 	if s.P < 0 && s.B < 0 && s.TCP < 0 {

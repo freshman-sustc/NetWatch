@@ -47,6 +47,7 @@ test.beforeEach(async ({ page }) => {
       return {
         ...c,
         gateway: '192.0.2.1',
+        wifi: 86,
         at: now - (179 - i) * 5000,
         p,
         b: p < 0 ? -1 : 40,
@@ -119,7 +120,9 @@ test.beforeEach(async ({ page }) => {
           },
           Events: async (p) => {
             const rows = incidents.filter((v) => !p.kind || v.kind === p.kind)
-            return { items: rows, total: rows.length }
+            const hours = Array.from({ length: 24 }, () => 0)
+            for (const row of rows) hours[new Date(row.start).getHours()]++
+            return { items: rows, total: rows.length, hours }
           },
           Overview: async (w) => ({
             window: w,
@@ -170,6 +173,7 @@ test('events drill down into samples and return', async ({ page }) => {
   await page.getByText('查看全部').click()
   await page.getByLabel('筛选类型').selectOption('outage')
   await expect(page.locator('button.eventRow')).toHaveCount(1)
+  await expect(page.getByLabel('异常时间分布')).toContainText('开始时间')
   await page.locator('button.eventRow').first().click()
   await expect(page.locator('button.sampleRow')).toHaveCount(15)
   await page.getByLabel('筛选类型').selectOption('unreachable')

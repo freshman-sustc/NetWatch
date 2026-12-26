@@ -33,6 +33,13 @@
 </figure>
 {{else}}<p>此时段没有采样数据。</p>{{end}}
 {{end}}
+{{if .Events}}
+<figure><h2>异常分布 · 按事件开始时间</h2>
+<div style="display:flex;justify-content:space-between;align-items:flex-end">
+{{range $i,$n:=.Hours}}<div style="width:4%;text-align:center;font-size:11px">{{if $n}}{{$n}}{{end}}<div style="background:#4567de;margin:2px auto;width:65%;height:{{scale $n}}px;border-radius:2px"></div><small>{{printf "%02d" $i}}</small></div>{{end}}
+</div>
+<small>横轴为本机时间的小时数，跨天按小时合计。包含所选时段内所有相交事件。</small></figure>
+{{end}}
 <h2>异常事件 · 最近 100 条</h2>
 {{if .Events}}<table><thead><tr><th>开始时间</th><th>事件</th><th>持续时间</th><th>采样数</th><th>判断依据与建议</th></tr></thead>
 <tbody>{{range .Events}}<tr><td>{{stamp .Start}}</td><td>{{label .Kind}}</td><td>{{span .}}</td><td>{{.Count}}</td><td>{{.Hint}}</td></tr>{{end}}</tbody></table>

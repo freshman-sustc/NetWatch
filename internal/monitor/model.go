@@ -97,6 +97,7 @@ type Sample struct {
 	Interval  int    `json:"interval"`
 	Threshold int    `json:"threshold"`
 	Gap       bool   `json:"gap"`
+	WiFi      int    `json:"wifi"`
 }
 
 func (s Sample) classify() string {

@@ -74,8 +74,12 @@ func TestRecordAndQuery(t *testing.T) {
 		t.Fatalf("%+v %v", rows, err)
 	}
 	events, err := s.Events(Page{w, Outage, 0, 10})
-	if err != nil || events.Total != 1 || len(events.Items) != 1 {
+	if err != nil || events.Total != 1 || len(events.Items) != 1 || events.Hours[time.UnixMilli(epoch+15000).Hour()] != 1 {
 		t.Fatalf("%+v %v", events, err)
+	}
+	o, err = s.Overview(Window{epoch + 25000, epoch + 30000})
+	if err != nil || o.Stats.Outages != 0 {
+		t.Fatal("recovery sample must not count as new outage")
 	}
 }
 
