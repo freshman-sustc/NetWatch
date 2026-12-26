@@ -1,0 +1,93 @@
+name: Build and verify desktop packages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            artifact: windows-x64
+            arch: amd64
+          - os: windows-11-arm
+            artifact: windows-arm64
+            arch: arm64
+          - os: ubuntu-24.04
+            artifact: linux-x64
+            arch: amd64
+          - os: ubuntu-24.04-arm
+            artifact: linux-arm64
+            arch: arm64
+          - os: macos-15
+            artifact: macos-universal
+            arch: arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          architecture: ${{ matrix.arch }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Confirm native toolchain
+        shell: bash
+        run: |
+          go version
+          node --version
+          test "$(go env GOHOSTARCH)" = "${{ matrix.arch }}"
+      - name: Install Linux build and test tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev \
+            desktop-file-utils iproute2 iputils-ping xvfb xauth dbus-x11 fonts-noto-cjk
+      - name: Test and package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $browserTests = '${{ matrix.arch }}' -eq 'amd64'
+          ./scripts/build.ps1 -UITest:$browserTests -NativeUITest
+      - name: Test and package Linux or macOS
+        if: runner.os != 'Windows'
+        run: bash scripts/build-unix.sh --check-ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: build/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  intel:
+    name: macOS Intel package check
+    runs-on: macos-15-intel
+    needs: build
+    if: always() && !cancelled()
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-universal
+      - name: Verify and run the shipped universal app on Intel
+        run: |
+          test "$(uname -m)" = x86_64
+          ditto -x -k NetWatch-*-macos-universal.zip .
+          codesign --verify --deep --strict NetWatch.app
+          app=NetWatch.app/Contents/MacOS/NetWatch
+          lipo "$app" -verify_arch arm64 x86_64
+          "$app" --self-test
+          "$app" --check-ui

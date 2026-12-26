@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=NetWatch
+Name[zh_CN]=NetWatch 网络质量记录仪
+Comment=Record latency, packet loss and DNS timings
+Comment[zh_CN]=记录网关、外网和 DNS 的延迟与丢包情况
+Exec=netwatch
+Icon=netwatch
+Categories=Network;
+Keywords=Ping;Network;Latency;DNS;
+Terminal=false
+StartupNotify=true
+StartupWMClass=netwatch

@@ -17,7 +17,7 @@ static NWStatusTarget *target;
 void nwInstallMenu(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         target = [NWStatusTarget new];
-        status = [[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength];
+        status = [[[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength] retain];
         status.button.image = [NSImage imageWithSystemSymbolName:@"waveform.path.ecg"
                                        accessibilityDescription:@"NetWatch"];
         if (status.button.image == nil) status.button.title = @"NW";

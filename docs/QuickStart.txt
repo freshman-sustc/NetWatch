@@ -1,10 +1,23 @@
-NetWatch 1.0.0  |  网络质量记录仪
-Windows 10/11 x64  ·  免安装
+NetWatch 1.1.0  |  网络质量记录仪
+
+Windows 10 / 11
+解压 ZIP 到可写文件夹，双击 NetWatch.exe。需要 Microsoft Edge WebView2 运行时。
+普通 Intel 或 AMD 电脑选 x64，Windows ARM 电脑选 arm64。升级前先完全退出旧版。
+
+macOS 13 及以上
+解压 macos-universal.zip，把 NetWatch.app 拖入“应用程序”。支持 Apple 芯片和 Intel。
+应用仅作本地临时签名，未通过 Apple 公证。系统可能阻止打开，请按本机安全策略操作。
+如系统询问本地网络权限，允许后才可探测本地网关。菜单栏中的波形图标可以恢复窗口。
+
+Linux 桌面
+推荐在 Ubuntu 24.04 中安装与架构对应的 .deb 包，然后从应用菜单打开 NetWatch。
+也可在下载目录执行 sudo apt install ./文件名.deb ，用完整文件名替换“文件名”。
+解压版需要 GTK 3、WebKitGTK 4.1、iproute2 和 iputils-ping。解压后执行 ./netwatch。
+用普通用户运行。没有系统托盘时，关闭窗口会最小化，仍可从任务栏恢复。
 
 开始使用
-解压到可写文件夹，双击 NetWatch.exe。需要 Microsoft Edge WebView2 运行时。
 默认每 5 秒采样一次，保留最近 30 天。软件不会设置开机启动。
-点击右上角 × 后默认缩到托盘继续工作。单击托盘图标或再开一次程序即可恢复。
+默认关闭窗口后会继续工作，从托盘菜单、菜单栏或任务栏可以恢复。
 停止监测用“暂停监测”，完全关闭用左下角“退出程序”。启动程序时会恢复采样。
 
 遇到卡顿时
@@ -23,7 +36,11 @@ Wi-Fi 信号仅在当前路由使用无线网卡且系统提供连接质量时�
 配置与数据
 “监测设置”可更换目标、间隔、超时、阈值和保留天数，也可以关闭托盘模式。
 默认访问 223.5.5.5、119.29.29.29，测试 www.qq.com 的系统解析。支持 IPv4 目标。
-记录存放在 %LOCALAPPDATA%\NetWatch\netwatch.sqlite。程序不会自动上传记录。
-便携模式可在首次使用前于程序旁新建名为 NetWatch.portable 的空文件。
+程序不会自动上传记录。设置页下方显示数据目录，数据库名为 netwatch.sqlite。
+Windows    %LOCALAPPDATA%\NetWatch
+macOS      ~/Library/Application Support/NetWatch
+Linux      $XDG_DATA_HOME/netwatch，未设置时为 ~/.local/share/netwatch
+便携模式可在首次使用前于可写目录的程序旁新建名为 NetWatch.portable 的空文件。
+macOS 将这个文件放在 NetWatch.app 旁边。Linux 建议使用解压版启用便携模式。
 此模式使用同目录的 NetWatch-data 文件夹。两种模式的数据独立，不会自动搬迁。
 备份时请先完全退出，再复制数据目录中的 netwatch.sqlite 及同名前缀的附属文件。
