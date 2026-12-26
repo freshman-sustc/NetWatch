@@ -9,21 +9,20 @@ import (
 	"runtime"
 	"sync/atomic"
 
-	"github.com/energye/systray"
 	"github.com/freshman-sustc/NetWatch/internal/monitor"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
-	win "golang.org/x/sys/windows"
 )
 
 //go:embed all:ui/dist
 var assets embed.FS
 
-//go:embed winres/netwatch.ico
-var icon []byte
+//go:embed assets/netwatch.png
+var appIcon []byte
+
+const version = "1.1.0"
 
 type App struct {
 	ctx       context.Context
@@ -35,15 +34,24 @@ type App struct {
 	trayReady atomic.Bool
 	quitting  atomic.Bool
 	visible   atomic.Bool
+	done      chan struct{}
+	uiTest    bool
 }
 
 func (a *App) init(ctx context.Context) {
 	defer close(a.ready)
 	a.ctx = ctx
-	a.visible.Store(true)
+	a.visible.Store(!a.uiTest)
 	a.store, a.startErr = monitor.Open(a.dir)
 	if a.startErr != nil {
 		return
+	}
+	if a.uiTest {
+		a.startErr = seedSmokeData(a.store)
+		if a.startErr != nil {
+			a.store.Close()
+			return
+		}
 	}
 	a.rec, a.startErr = monitor.NewRecorder(a.store, func() {
 		if a.visible.Load() && !a.quitting.Load() {
@@ -54,23 +62,12 @@ func (a *App) init(ctx context.Context) {
 		a.store.Close()
 		return
 	}
+	if a.uiTest {
+		a.rec.Pause(true)
+		a.visible.Store(true)
+	}
 	a.rec.Start()
-	go func() {
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		systray.Run(a.initTray, func() { a.trayReady.Store(false) })
-	}()
-}
-
-func (a *App) initTray() {
-	systray.SetIcon(icon)
-	systray.SetTooltip("NetWatch · 网络质量记录仪")
-	systray.SetOnClick(func(systray.IMenu) { go a.show() })
-	systray.AddMenuItem("打开 NetWatch", "").Click(func() { go a.show() })
-	systray.AddMenuItem("暂停 / 继续监测", "").Click(func() { go func() { a.rec.Pause(!a.rec.Status().Paused) }() })
-	systray.AddSeparator()
-	systray.AddMenuItem("退出 NetWatch", "").Click(func() { go a.ExitApp() })
-	a.trayReady.Store(true)
+	a.startDesktop()
 }
 
 func (a *App) show() {
@@ -89,7 +86,12 @@ func (a *App) show() {
 func (a *App) beforeClose(ctx context.Context) bool {
 	select {
 	case <-a.ready:
-		if !a.quitting.Load() && a.trayReady.Load() && a.rec.Status().Config.Tray {
+		if !a.quitting.Load() && a.rec != nil && a.rec.Status().Config.Tray {
+			if !a.trayReady.Load() {
+				// Some Linux desktops have no status notifier. Keep a way back.
+				wr.WindowMinimise(ctx)
+				return true
+			}
 			a.visible.Store(false)
 			wr.WindowHide(ctx)
 			return true
@@ -112,9 +114,8 @@ func (a *App) suspend(v bool) {
 func (a *App) shutdown(context.Context) {
 	a.quitting.Store(true)
 	<-a.ready
-	if a.trayReady.Load() {
-		systray.Quit()
-	}
+	close(a.done)
+	a.stopDesktop()
 	if a.rec != nil {
 		a.rec.Stop()
 	}
@@ -126,34 +127,42 @@ func (a *App) ExitApp() {
 	wr.Quit(a.ctx)
 }
 
-// A marker beside the executable keeps both SQLite and WebView state on the
-// same drive. No registry writes or changes to the system profile are needed.
+// On macOS keep portable data beside the application bundle, never inside it.
 func dataDirectory() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
 	}
+	return directoryFor(exe, runtime.GOOS)
+}
+
+func directoryFor(exe, platform string) (string, error) {
 	parent := filepath.Dir(exe)
+	if platform == "darwin" && filepath.Base(parent) == "MacOS" && filepath.Base(filepath.Dir(parent)) == "Contents" && filepath.Ext(filepath.Dir(filepath.Dir(parent))) == ".app" {
+		parent = filepath.Dir(filepath.Dir(filepath.Dir(parent)))
+	}
 	if marker, err := os.Stat(filepath.Join(parent, "NetWatch.portable")); err == nil && !marker.IsDir() {
 		return filepath.Join(parent, "NetWatch-data"), nil
 	}
-	base, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(base, "NetWatch"), nil
+	return defaultDirectory()
 }
 
-func run() error {
+func run(smoke bool) error {
 	dir, err := dataDirectory()
+	if smoke {
+		dir, err = os.MkdirTemp("", "netwatch-ui-")
+		if err == nil {
+			defer os.RemoveAll(dir)
+		}
+	}
 	if err != nil {
 		return err
 	}
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	app := &App{ready: make(chan struct{}), dir: dir}
-	return wails.Run(&options.App{
+	app := &App{ready: make(chan struct{}), done: make(chan struct{}), dir: dir, uiTest: smoke}
+	opts := &options.App{
 		Title: "NetWatch · 网络质量记录仪", Width: 1220, Height: 826, MinWidth: 860, MinHeight: 570,
 		BackgroundColour: options.NewRGB(245, 247, 251),
 		AssetServer:      &assetserver.Options{Assets: assets},
@@ -161,19 +170,29 @@ func run() error {
 		DragAndDrop: &options.DragAndDrop{DisableWebViewDrop: true},
 		SingleInstanceLock: &options.SingleInstanceLock{UniqueId: "45fa3019-061c-4645-b79a-b8662f6f260d",
 			OnSecondInstanceLaunch: func(options.SecondInstanceData) { go app.show() }},
-		Windows: &windows.Options{
-			WebviewUserDataPath: filepath.Join(dir, "webview"),
-			Theme:               windows.Light, DisablePinchZoom: true,
-			OnSuspend: func() { app.suspend(true) }, OnResume: func() { app.suspend(false) },
-		},
-	})
+	}
+	app.platformOptions(opts)
+	if smoke {
+		return app.testDesktop(opts)
+	}
+	return wails.Run(opts)
 }
 
 func main() {
-	if err := run(); err != nil {
-		msg, _ := win.UTF16PtrFromString(fmt.Sprintf("NetWatch 启动失败\n%v", err))
-		title, _ := win.UTF16PtrFromString("NetWatch")
-		win.MessageBox(0, msg, title, win.MB_ICONERROR)
+	check := len(os.Args) == 2 && os.Args[1] == "--self-test"
+	smoke := len(os.Args) == 2 && os.Args[1] == "--check-ui"
+	var err error
+	if check {
+		err = selfTest()
+	} else {
+		err = run(smoke)
+	}
+	if err != nil {
+		if check || smoke {
+			fmt.Fprintln(os.Stderr, err)
+		} else {
+			startupFailure(err)
+		}
 		os.Exit(1)
 	}
 }

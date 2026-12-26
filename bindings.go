@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -11,6 +12,18 @@ import (
 )
 
 // All exported methods on App are reachable from the bundled WebView.
+type DesktopInfo struct {
+	Version  string `json:"version"`
+	Platform string `json:"platform"`
+	Arch     string `json:"arch"`
+	Tray     bool   `json:"tray"`
+}
+
+func (a *App) Desktop() DesktopInfo {
+	<-a.ready
+	return DesktopInfo{version, runtime.GOOS, runtime.GOARCH, a.trayReady.Load()}
+}
+
 func (a *App) check() error {
 	<-a.ready
 	if a.startErr != nil {

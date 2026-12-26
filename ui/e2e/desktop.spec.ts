@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { resolve } from 'node:path'
 import type { Config, Incident, Sample, Status } from '../src/api'
 
-// Synthetic bridge only in this test context. No sample data ships in the app.
+// Synthetic bridge only in this test context. The real desktop check uses a temporary database.
 test.beforeEach(async ({ page }) => {
   // Test the packaged UI, without opening a local HTTP port.
   await page.route('**/*', (route) => {
@@ -94,6 +94,7 @@ test.beforeEach(async ({ page }) => {
     window.go = {
       main: {
         App: {
+          Desktop: async () => ({ platform: 'windows', version: '1.1.0', arch: 'amd64', tray: true }),
           Status: async () => structuredClone(state),
           Defaults: async () => ({ ...c }),
           DataDirectory: async () => 'NetWatch-data',
@@ -215,6 +216,27 @@ test('export formats and settings', async ({ page }) => {
   await page.getByRole('switch').click()
   await page.getByText('保存设置').click()
   await expect(page.locator('header')).toContainText('每 10 秒采样')
+})
+
+test('settings explain how to reopen the window on each desktop', async ({ page }) => {
+  await page.locator('nav').getByText('监测设置').click()
+  await expect(page.getByText(/从托盘菜单打开/)).toBeVisible()
+  for (const [platform, tray, hint] of [
+    ['linux', false, '最小化到任务栏'],
+    ['linux', true, '从托盘菜单打开'],
+    ['darwin', true, '在 macOS 菜单栏中打开'],
+  ] as const) {
+    await page.evaluate(
+      ({ platform, tray }) => {
+        window.go!.main.App.Desktop = async () => ({ platform, tray, version: '1.1.0', arch: 'arm64' })
+        window.dispatchEvent(new Event('focus'))
+      },
+      { platform, tray },
+    )
+    await expect(page.getByText(hint, { exact: false })).toBeVisible()
+  }
+  await page.getByRole('switch').click()
+  await expect(page.getByText(/关闭窗口后会退出程序/)).toBeVisible()
 })
 
 test('compact layout at minimum window size', async ({ page }, info) => {

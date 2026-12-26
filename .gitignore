@@ -2,6 +2,10 @@
 *.exe
 *.syso
 *.zip
+*.deb
+*.dmg
+*.tar.gz
+*.app/
 *.test
 build/
 ui/node_modules/

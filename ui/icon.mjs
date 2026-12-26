@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Resvg } from '@resvg/resvg-js'
 
 const svg = readFileSync(new URL('./src/mark.svg', import.meta.url))
@@ -19,3 +19,9 @@ const pngs = sizes.map((size, i) => {
   return png
 })
 writeFileSync(new URL('../winres/netwatch.ico', import.meta.url), Buffer.concat([head, ...pngs]))
+mkdirSync(new URL('../assets/', import.meta.url), { recursive: true })
+writeFileSync(new URL('../assets/netwatch.png', import.meta.url), pngs.at(-1))
+writeFileSync(
+  new URL('../assets/netwatch-1024.png', import.meta.url),
+  new Resvg(svg, { fitTo: { mode: 'width', value: 1024 } }).render().asPng(),
+)

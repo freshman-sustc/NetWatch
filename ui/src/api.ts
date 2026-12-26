@@ -74,7 +74,14 @@ export type Overview = {
 type Page = { window: Span; kind: string; offset: number; limit: number }
 export type Results<T> = { items: T[]; total: number; hours?: number[] }
 
+export type Desktop = {
+  platform: 'windows' | 'darwin' | 'linux'
+  version: string
+  arch: string
+  tray: boolean
+}
 interface API {
+  Desktop(): Promise<Desktop>
   Status(): Promise<Status>
   Defaults(): Promise<Config>
   DataDirectory(): Promise<string>

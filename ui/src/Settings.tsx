@@ -1,9 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CircleHelp, Database, RotateCcw, Save } from 'lucide-react'
-import { api, type Config } from './api'
+import { api, type Config, type Desktop } from './api'
 import { Dialog } from './Widgets'
 
-export default function Settings({ value, done }: { value: Config; done: () => void }) {
+export default function Settings({
+  value,
+  done,
+  desktop,
+}: {
+  value: Config
+  done: () => void
+  desktop?: Desktop
+}) {
+  const closeHint =
+    desktop?.platform === 'darwin'
+      ? '在 macOS 菜单栏中打开 NetWatch，或使用应用菜单的“显示主窗口”。'
+      : desktop?.platform === 'linux' && !desktop.tray
+        ? '当前桌面未提供托盘，关闭窗口时会最小化到任务栏。'
+        : '从托盘菜单打开 NetWatch，或再次启动程序恢复窗口。'
   const [c, setC] = useState(value)
   const [path, setPath] = useState('')
   useEffect(() => {
@@ -91,15 +105,15 @@ export default function Settings({ value, done }: { value: Config; done: () => v
         </div>
         <div className="settingRow">
           <div>
-            <b>关闭窗口后继续在托盘监测</b>
-            <p>再次打开程序或单击托盘图标即可恢复窗口。</p>
+            <b>关闭窗口后继续在后台监测</b>
+            <p>{c.tray ? closeHint : '关闭窗口后会退出程序并停止采样。'}</p>
           </div>
           <button
             type="button"
             className="switch"
             role="switch"
             aria-checked={c.tray}
-            aria-label="关闭窗口后继续在托盘监测"
+            aria-label="关闭窗口后继续在后台监测"
             onClick={() => setC({ ...c, tray: !c.tray })}
           >
             <i />

@@ -15,7 +15,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { api, clock, ranges, recent, type Incident, type Span, type Status } from './api'
+import { api, clock, ranges, recent, type Desktop, type Incident, type Span, type Status } from './api'
 import mark from './mark.svg'
 import Dashboard from './Dashboard'
 import Records from './Records'
@@ -32,6 +32,7 @@ const sections = [
 
 function App() {
   const [state, setState] = useState<Status>()
+  const [desktop, setDesktop] = useState<Desktop>()
   const [fatal, setFatal] = useState('')
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark')
   const [tab, setTab] = useState(0)
@@ -46,13 +47,14 @@ function App() {
   const notify = (text: string) => setToast({ text, error: false })
   const refresh = useCallback(async () => {
     if (!api) {
-      setFatal('未连接到本地监测服务。请运行 NetWatch.exe。')
+      setFatal('未连接到本地监测服务。请启动 NetWatch 桌面应用。')
       return
     }
     const n = ++seq.current
     try {
-      const data = await api.Status()
+      const [data, info] = await Promise.all([api.Status(), api.Desktop()])
       if (seq.current === n) {
+        setDesktop(info)
         setState(data)
         setFatal('')
       }
@@ -155,7 +157,7 @@ function App() {
             退出程序
           </button>
           <div>
-            NetWatch <span>v1.0.0</span>
+            NetWatch <span title={desktop?.platform + ' / ' + desktop?.arch}>v{desktop?.version}</span>
           </div>
         </div>
       </aside>
@@ -217,6 +219,7 @@ function App() {
           )}
           {tab === 3 && (
             <Settings
+              desktop={desktop}
               value={state.config}
               done={() => {
                 void refresh()
