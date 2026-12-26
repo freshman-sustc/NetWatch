@@ -167,7 +167,7 @@ function App() {
                 {sections[tab].name}
                 <span className={'badge ' + (state.error ? 'red' : running ? 'green' : 'neutral')}>
                   <i />
-                  {state.error ? '写入异常' : running ? '监测中' : '已暂停'}
+                  {state.error ? '监测异常' : running ? '监测中' : '已暂停'}
                 </span>
               </h1>
               <p>

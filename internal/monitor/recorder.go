@@ -138,7 +138,9 @@ func (r *Recorder) run(ctx context.Context) {
 		}
 		saved, err := r.store.Record(sample)
 		if err != nil {
-			r.state.Error = "保存采样失败：" + err.Error()
+			r.state.Error = "采样未记录：" + err.Error()
+			r.state.Live = nil
+			_ = r.store.EndSession()
 		} else {
 			r.state.Live = &saved
 			r.state.Error = ""

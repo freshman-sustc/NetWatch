@@ -138,6 +138,9 @@ func (s *Store) Close() error {
 // Commit the sample and its incident together. Advance in-memory state only if
 // the transaction succeeds, so a failed write can't invent a consecutive drop.
 func (s *Store) Record(row Sample) (Sample, error) {
+	if row.P == Unavailable || row.B == Unavailable || row.G == Unavailable {
+		return row, fmt.Errorf("本机无法执行 ICMP 检测，请确认系统允许普通用户使用 ping")
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	row.prepare(s.prev)

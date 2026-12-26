@@ -11,6 +11,7 @@ import (
 const (
 	Failed      = -1 // sent, but no successful response
 	Skipped     = -2 // no gateway, no need for a fallback, etc.
+	Unavailable = -3 // local probe could not be started, not evidence of a loss
 	OK          = "ok"
 	Unreachable = "unreachable"
 	Outage      = "outage"

@@ -8,7 +8,7 @@ import (
 
 func TestNativeEcho(t *testing.T) {
 	if got := echo("127.0.0.1", 1000); got < 0 {
-		t.Fatal("Windows ICMP loopback did not respond")
+		t.Fatal("ICMP loopback did not respond")
 	}
 	if got := echo("", 1000); got != Skipped {
 		t.Fatal("absent gateway must be skipped")
