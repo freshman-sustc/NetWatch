@@ -1,71 +1,143 @@
 export type Config = {
-  primary:string; backup:string; gateway:string; host:string; interval:number
-  timeout:number; threshold:number; retention:number; tray:boolean
+  primary: string
+  backup: string
+  gateway: string
+  host: string
+  interval: number
+  timeout: number
+  threshold: number
+  retention: number
+  tray: boolean
 }
-export type Kind = 'ok'|'slow'|'unreachable'|'outage'|'loss'|'dns'
+export type Kind = 'ok' | 'slow' | 'unreachable' | 'outage' | 'loss' | 'dns'
 export type Sample = {
-  at:number; primary:string; backup:string; gateway:string; host:string
-  p:number; b:number; g:number; d:number; tcp:number; jitter:number
-  kind:Kind; interval:number; threshold:number; gap:boolean
+  at: number
+  primary: string
+  backup: string
+  gateway: string
+  host: string
+  p: number
+  b: number
+  g: number
+  d: number
+  tcp: number
+  jitter: number
+  kind: Kind
+  interval: number
+  threshold: number
+  gap: boolean
 }
 export type Incident = {
-  id:number; start:number; last:number; end:number; kind:Kind; peak:number; count:number; hint:string
+  id: number
+  start: number
+  last: number
+  end: number
+  kind: Kind
+  peak: number
+  count: number
+  hint: string
 }
-export type Span = {from:number; to:number}
-export type Status = {config:Config; paused:boolean; error:string; live:Sample|null}
-export type Point = {at:number; p:number; b:number; g:number; d:number; peak:number; n:number; lost:number; gap:boolean}
+export type Span = { from: number; to: number }
+export type Status = { config: Config; paused: boolean; error: string; live: Sample | null }
+export type Point = {
+  at: number
+  p: number
+  b: number
+  g: number
+  d: number
+  peak: number
+  n: number
+  lost: number
+  gap: boolean
+}
 export type Stats = {
-  total:number; lost:number; average:number; jitter:number; peak:number; min:number
-  dnsFailures:number; outages:number; outageMS:number; first:number; last:number
+  total: number
+  lost: number
+  average: number
+  jitter: number
+  peak: number
+  min: number
+  dnsFailures: number
+  outages: number
+  outageMS: number
+  first: number
+  last: number
 }
-export type Overview = {window:Span; stats:Stats; points:Point[]; events:Incident[]; latest:Sample|null}
-type Page = {window:Span; kind:string; offset:number; limit:number}
-export type Results<T> = {items:T[]; total:number}
+export type Overview = {
+  window: Span
+  stats: Stats
+  points: Point[]
+  events: Incident[]
+  latest: Sample | null
+}
+type Page = { window: Span; kind: string; offset: number; limit: number }
+export type Results<T> = { items: T[]; total: number }
 
 interface API {
-  Status():Promise<Status>
-  Defaults():Promise<Config>
-  DataDirectory():Promise<string>
-  SetPaused(v:boolean):Promise<void>
-  Configure(c:Config):Promise<void>
-  Overview(w:Span):Promise<Overview>
-  Events(p:Page):Promise<Results<Incident>>
-  Samples(p:Page):Promise<Results<Sample>>
-  Export(w:Span,format:'html'|'csv'):Promise<string>
-  ExitApp():Promise<void>
+  Status(): Promise<Status>
+  Defaults(): Promise<Config>
+  DataDirectory(): Promise<string>
+  SetPaused(v: boolean): Promise<void>
+  Configure(c: Config): Promise<void>
+  Overview(w: Span): Promise<Overview>
+  Events(p: Page): Promise<Results<Incident>>
+  Samples(p: Page): Promise<Results<Sample>>
+  Export(w: Span, format: 'html' | 'csv'): Promise<string>
+  ExitApp(): Promise<void>
 }
 declare global {
   interface Window {
-    go:{main:{App:API}}
-    runtime:{
-      EventsOn:(name:string,callback:()=>void)=>()=>void
-      WindowSetDarkTheme:()=>void
-      WindowSetLightTheme:()=>void
+    go: { main: { App: API } }
+    runtime: {
+      EventsOn: (name: string, callback: () => void) => () => void
+      WindowSetDarkTheme: () => void
+      WindowSetLightTheme: () => void
     }
   }
 }
-export const api=window.go?.main?.App
-export const labels:Record<Kind,string>={ok:'正常',slow:'高延迟',loss:'主目标丢包',unreachable:'目标无响应',outage:'探测中断',dns:'解析失败'}
-export const ranges=[{name:'15 分钟',ms:900000},{name:'1 小时',ms:3600000},{name:'24 小时',ms:86400000},{name:'7 天',ms:604800000}]
-export const recent=(ms:number):Span=>{const to=Date.now();return {from:to-ms,to}}
-export function num(n?:number,digits=0) {return n===undefined || n<0?'—':n.toFixed(digits)}
-export const latency=(n?:number)=>n===undefined||n===-2?'—':n<0?'未响应':Math.round(n)+' ms'
-export const pad=(n:number)=>String(n).padStart(2,'0')
-export function dateString(ms:number) {
-  const d=new Date(ms)
-  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+export const api = window.go?.main?.App
+export const labels: Record<Kind, string> = {
+  ok: '正常',
+  slow: '高延迟',
+  loss: '主目标丢包',
+  unreachable: '目标无响应',
+  outage: '探测中断',
+  dns: '解析失败',
 }
-export function clock(ms:number,seconds=true) {
-  const d=new Date(ms)
-  return pad(d.getHours())+':'+pad(d.getMinutes())+(seconds?':'+pad(d.getSeconds()):'')
+export const ranges = [
+  { name: '15 分钟', ms: 900000 },
+  { name: '1 小时', ms: 3600000 },
+  { name: '24 小时', ms: 86400000 },
+  { name: '7 天', ms: 604800000 },
+]
+export const recent = (ms: number): Span => {
+  const to = Date.now()
+  return { from: to - ms, to }
 }
-export const stamp=(ms:number)=>dateString(ms)+' '+clock(ms)
-export function duration(ms:number) {
-  const s=Math.max(0, Math.round(ms/1000))
-  if(s<60)return s+' 秒'
-  if(s<3600)return Math.floor(s/60)+' 分'+(s%60?' '+s%60+' 秒':'')
-  return Math.floor(s/3600)+' 小时 '+Math.floor(s/60%60)+' 分'
+export function num(n?: number, digits = 0) {
+  return n === undefined || n < 0 ? '—' : n.toFixed(digits)
 }
-export function localRange(start:string,end:string):Span {
-  return {from:new Date(start+'T00:00:00').getTime(),to:Math.min(Date.now(),new Date(end+'T23:59:59.999').getTime())}
+export const latency = (n?: number) =>
+  n === undefined || n === -2 ? '—' : n < 0 ? '未响应' : Math.round(n) + ' ms'
+export const pad = (n: number) => String(n).padStart(2, '0')
+export function dateString(ms: number) {
+  const d = new Date(ms)
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+export function clock(ms: number, seconds = true) {
+  const d = new Date(ms)
+  return pad(d.getHours()) + ':' + pad(d.getMinutes()) + (seconds ? ':' + pad(d.getSeconds()) : '')
+}
+export const stamp = (ms: number) => dateString(ms) + ' ' + clock(ms)
+export function duration(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000))
+  if (s < 60) return s + ' 秒'
+  if (s < 3600) return Math.floor(s / 60) + ' 分' + (s % 60 ? ' ' + (s % 60) + ' 秒' : '')
+  return Math.floor(s / 3600) + ' 小时 ' + Math.floor((s / 60) % 60) + ' 分'
+}
+export function localRange(start: string, end: string): Span {
+  return {
+    from: new Date(start + 'T00:00:00').getTime(),
+    to: Math.min(Date.now(), new Date(end + 'T23:59:59.999').getTime()),
+  }
 }
