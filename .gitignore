@@ -1,0 +1,22 @@
+# Build outputs
+*.exe
+*.syso
+*.zip
+*.test
+build/
+ui/node_modules/
+ui/dist/
+ui/playwright-report/
+ui/test-results/
+coverage.*
+# Runtime and local-only material
+*.sqlite*
+*.db*
+*.log
+.env*
+*.csv
+NetWatch-*.html
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
