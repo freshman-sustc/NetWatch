@@ -71,7 +71,7 @@ export function EventLine({
     <button
       className={'eventRow ' + (compact ? 'compact' : '')}
       onClick={() => open(item)}
-      title="查看事件前后的采样"
+      title={item.hint + ' 点击可查看事件前后的采样。'}
     >
       <Badge kind={item.kind} />
       <time>{compact ? time : stamp(item.start)}</time>

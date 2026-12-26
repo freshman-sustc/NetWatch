@@ -107,10 +107,11 @@ type segment struct {
 }
 type reportData struct {
 	Overview
-	Chart   []segment
-	Maximum int
-	Loss    string
-	Zone    string
+	ChartStart int64
+	Chart      []segment
+	Maximum    int
+	Loss       string
+	Zone       string
 }
 
 func (s *Store) writeReport(out io.Writer, w Window) error {
@@ -120,10 +121,11 @@ func (s *Store) writeReport(out io.Writer, w Window) error {
 	}
 	st := o.Stats
 	data := reportData{Overview: o, Maximum: max(10, st.Peak), Loss: metric(ratio(float64(st.Lost)*100, st.Total)),
-		Zone: time.UnixMilli(w.From).Format("UTC-07:00")}
+		ChartStart: max(w.From, min(st.First, w.To-60000)),
+		Zone:       time.UnixMilli(w.From).Format("UTC-07:00")}
 	var prev segment
 	for _, pt := range o.Points {
-		v := segment{X: 900 * float64(pt.At-w.From) / float64(w.To-w.From), P: pt.Peak, Has: pt.P >= 0, Lost: pt.Lost > 0}
+		v := segment{X: 900 * float64(pt.At-data.ChartStart) / float64(w.To-data.ChartStart), P: pt.Peak, Has: pt.P >= 0, Lost: pt.Lost > 0}
 		v.Y = 155 - 145*pt.P/float64(data.Maximum)
 		v.Top = 155 - 145*float64(pt.Peak)/float64(data.Maximum)
 		v.Linked = prev.Has && v.Has && !pt.Gap && !prev.Lost

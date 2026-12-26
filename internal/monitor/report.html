@@ -29,7 +29,7 @@
 {{if .Lost}}<circle cx="{{.X}}" cy="165" r="2.3" fill="#e04d4d"/>{{end}}
 {{end}}
 </svg>
-<figcaption><span>{{stamp $.Window.From}}</span><span>{{stamp $.Window.To}}</span></figcaption>
+<figcaption><span>{{stamp $.ChartStart}}</span><span>{{stamp $.Window.To}}</span></figcaption>
 </figure>
 {{else}}<p>此时段没有采样数据。</p>{{end}}
 {{end}}

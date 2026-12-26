@@ -69,6 +69,10 @@ func TestRecordAndQuery(t *testing.T) {
 	if err != nil || o.Stats.OutageMS != 3000 || o.Stats.Outages != 1 {
 		t.Fatalf("clipping: %+v %v", o, err)
 	}
+	o, err = s.Overview(Window{epoch - 604800000, epoch + 35000})
+	if err != nil || len(o.Points) != 8 {
+		t.Fatal("a short recording must stay detailed in a weekly view")
+	}
 	rows, err := s.Samples(Page{w, "abnormal", 1, 2})
 	if err != nil || rows.Total != 5 || len(rows.Items) != 2 || rows.Items[0].P != 190 {
 		t.Fatalf("%+v %v", rows, err)

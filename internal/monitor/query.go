@@ -224,13 +224,22 @@ func (s *Store) overview(w Window, report bool) (o Overview, err error) {
 	st.Min, st.Peak = -1, -1
 	// One grouped pass over the range. Send fewer than 500 points to WebView,
 	// preserving spikes and losses that would disappear with simple decimation.
-	width := (w.To-w.From)/480 + 1
+	// Size buckets against the available history. Opening a 7-day view on the
+	// first day should still reveal changes in the last few minutes.
+	firstAt := w.From
+	if o.Latest != nil {
+		err = tx.QueryRow("SELECT at FROM samples WHERE at BETWEEN ? AND ? ORDER BY at LIMIT 1", w.From, w.To).Scan(&firstAt)
+		if err != nil {
+			return
+		}
+	}
+	width := (w.To-firstAt)/480 + 1
 	q := `SELECT max(at),min(at),count(*),sum(p<0),coalesce(avg(p) FILTER (WHERE p>=0),-1),
 		coalesce(avg(b) FILTER (WHERE b>=0),-1),coalesce(avg(g) FILTER (WHERE g>=0),-1),
 		coalesce(avg(d) FILTER (WHERE d>=0),-1),max(p),coalesce(min(p) FILTER (WHERE p>=0),-1),
 		sum(d<0),max(gap),sum(max(0,jitter)),sum(jitter>=0)
 		FROM samples WHERE at BETWEEN ? AND ? GROUP BY ((at-?)/?) ORDER BY 1`
-	rows, err := tx.Query(q, w.From, w.To, w.From, width)
+	rows, err := tx.Query(q, w.From, w.To, firstAt, width)
 	if err != nil {
 		return
 	}

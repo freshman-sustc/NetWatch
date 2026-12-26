@@ -37,7 +37,7 @@ export default function Chart({
   }, [])
   const points = data?.points ?? []
   const last = data?.window.to ?? Date.now()
-  const first = Math.max(data?.window.from ?? 0, Math.min(last - 60000, points[0]?.at ?? 0))
+  const first = Math.max(data?.window.from ?? 0, Math.min(last - 60000, data?.stats.first ?? 0))
   const span = Math.max(1, last - first)
   const step = tickStep(
     Math.max(8, ...points.flatMap((v) => visible.map((k) => (k === 'p' ? v.peak : v[k])))),

@@ -91,7 +91,8 @@ function App() {
   }
   function inspect(item: Incident) {
     setBack(tab === 2 ? w : recent(ranges[period].ms))
-    setW({ from: item.start - 30000, to: Math.min(Date.now(), (item.end || item.last) + 30000) })
+    const to = Math.min(Date.now(), (item.end || item.last) + 30000)
+    setW({ from: Math.max(item.start - 30000, to - 91 * 86400000), to })
     setTab(1)
   }
   async function toggle() {

@@ -7,7 +7,10 @@ export default function Settings({ value, done }: { value: Config; done: () => v
   const [c, setC] = useState(value)
   const [path, setPath] = useState('')
   useEffect(() => {
-    void api.DataDirectory().then(setPath)
+    void api
+      .DataDirectory()
+      .then(setPath)
+      .catch(() => setPath('无法读取目录'))
   }, [])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
