@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>NetWatch · 网络质量报告</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:40px auto;padding:0 24px;font:14px/1.65 'Segoe UI','Microsoft YaHei',sans-serif;color:#162441;font-variant-numeric:tabular-nums}header{border-bottom:3px solid #365ef5;padding-bottom:18px}b{letter-spacing:2px;color:#365ef5}h1{margin:6px 0 2px;font-size:28px}h2{font-size:18px;margin:24px 0 12px}small,p,time{color:#596a83}p{margin:8px 0}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:22px 0}article{border:1px solid #dae1ef;border-radius:10px;padding:16px}strong{font-size:24px;display:block}table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}tr{break-inside:avoid}th,td{padding:9px;border-bottom:1px solid #dde4f0}th{background:#eff4fc}td:first-child{width:155px}td:nth-child(2),td:nth-child(3){min-width:85px}footer{margin-top:24px;border-top:1px solid #dde4f0;padding-top:12px}figure{margin:12px 0;break-inside:avoid}figcaption{display:flex;justify-content:space-between;color:#596a83;font-size:12px}@media print{body{margin:0;padding:0}section{grid-template-columns:repeat(5,1fr)}article{padding:8px}strong{font-size:19px}h2{break-after:avoid}}
+</style>
+<header><b>NETWATCH</b><h1>网络质量报告</h1><time>{{stamp .Window.From}} 至 {{stamp .Window.To}} · 本地时间 {{.Zone}}</time></header>
+{{with .Stats}}
+<section>
+<article>采样数<strong>{{.Total}}</strong></article>
+<article>平均延迟<strong>{{ms .Average}} <small>ms</small></strong></article>
+<article>平均抖动<strong>{{ms .Jitter}} <small>ms</small></strong></article>
+<article>主目标丢包率<strong>{{$.Loss}}%</strong></article>
+<article>探测中断<strong>{{.Outages}} <small>次</small></strong></article>
+</section>
+{{if .Total}}
+<p>有效记录从 {{stamp .First}} 到 {{stamp .Last}}。主目标丢包 {{.Lost}} 次，解析失败 {{.DNSFailures}} 次，中断累计 {{duration .OutageMS}}。</p>
+<h2>主目标延迟</h2>
+<figure>
+<figcaption><span>蓝线为平均延迟，细线为峰值，红点为丢包</span><span>纵轴 0 至 {{$.Maximum}} ms</span></figcaption>
+<svg viewBox="-4 0 908 175" width="100%" role="img" aria-label="主目标延迟时间序列">
+<path d="M0 10H900 M0 82.5H900 M0 155H900" fill="none" stroke="#d8e2ee" stroke-dasharray="4 4"/>
+{{range $.Chart}}
+{{if .Linked}}<line x1="{{.PreviousX}}" y1="{{.PreviousY}}" x2="{{.X}}" y2="{{.Y}}" stroke="#365ef5" stroke-width="1.8"/>{{end}}
+{{if .Has}}<line x1="{{.X}}" x2="{{.X}}" y1="{{.Y}}" y2="{{.Top}}" stroke="#6585ff"/><circle cx="{{.X}}" cy="{{.Y}}" r="1.8" fill="#365ef5"/>{{end}}
+{{if .Lost}}<circle cx="{{.X}}" cy="165" r="2.3" fill="#e04d4d"/>{{end}}
+{{end}}
+</svg>
+<figcaption><span>{{stamp $.Window.From}}</span><span>{{stamp $.Window.To}}</span></figcaption>
+</figure>
+{{else}}<p>此时段没有采样数据。</p>{{end}}
+{{end}}
+<h2>异常事件 · 最近 100 条</h2>
+{{if .Events}}<table><thead><tr><th>开始时间</th><th>事件</th><th>持续时间</th><th>采样数</th><th>判断依据与建议</th></tr></thead>
+<tbody>{{range .Events}}<tr><td>{{stamp .Start}}</td><td>{{label .Kind}}</td><td>{{span .}}</td><td>{{.Count}}</td><td>{{.Hint}}</td></tr>{{end}}</tbody></table>
+{{else}}<p>此时段没有记录到异常事件。</p>{{end}}
+<footer>
+<p>丢包率仅针对主目标的 ICMP 请求。抖动为连续有效延迟之差的绝对值均值。系统域名解析可能使用缓存。</p>
+<p>连续两轮两个目标的 ICMP 和 TCP 443 均失败才计为一次探测中断。目标限流或防火墙也可能导致探测失败。未采样的时间不推算为断网。事件列出完整时长，累计中断仅计算与所选时段重叠的部分。</p>
+<small>NetWatch · 本地生成 · 报告中已省略探测地址和域名</small>
+</footer></html>
