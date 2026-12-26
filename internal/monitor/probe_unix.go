@@ -97,6 +97,11 @@ func parsePing(out []byte) int {
 	if err != nil || ms < 0 || ms > 60000 {
 		return Unavailable
 	}
+	// "time<1 ms" means a sub-millisecond response. Rounding the upper
+	// bound up to 1 would disagree with the native socket measurement.
+	if bytes.HasPrefix(m[0], []byte("time<")) {
+		return max(0, int(math.Ceil(ms))-1)
+	}
 	return int(ms)
 }
 

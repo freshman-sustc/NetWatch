@@ -1,7 +1,7 @@
 package main
 
 /*
-#cgo darwin LDFLAGS: -framework Cocoa
+#cgo darwin LDFLAGS: -framework Cocoa -framework UniformTypeIdentifiers
 void nwInstallMenu(void);
 void nwDisplayError(const char *);
 #include <stdlib.h>

@@ -43,7 +43,10 @@ func TestDatagramValidation(t *testing.T) {
 }
 
 func TestCommandFallback(t *testing.T) {
-	for input, want := range map[string]int{"time=10.45 ms": 10, "time<1 ms": 0, "time=1.77ms": 1, "no response": Unavailable} {
+	for input, want := range map[string]int{
+		"time=10.45 ms": 10, "time<1 ms": 0, "time=1.77ms": 1,
+		"time=1 ms": 1, "time<0.1 ms": 0, "no response": Unavailable,
+	} {
 		if got := parsePing([]byte(input)); got != want {
 			t.Errorf("%q got %d", input, got)
 		}
