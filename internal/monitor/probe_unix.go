@@ -28,6 +28,17 @@ var sequence atomic.Uint32
 // Use a non-privileged ICMP datagram socket. The kernel may rewrite the ID,
 // so match the peer, sequence and private payload, not the original ID.
 func echo(target string, timeout int) int {
+	return echoFrom(target, timeout, "0.0.0.0", "")
+}
+
+func physicalEcho(link PhysicalLink, timeout int) int {
+	if !link.usable() {
+		return Unavailable
+	}
+	return echoFrom(link.Gateway, timeout, link.source.String(), link.Name)
+}
+
+func echoFrom(target string, timeout int, source, dev string) int {
 	if target == "" {
 		return Skipped
 	}
@@ -35,9 +46,9 @@ func echo(target string, timeout int) int {
 	if ip == nil {
 		return Unavailable
 	}
-	conn, err := icmp.ListenPacket("udp4", "0.0.0.0")
+	conn, err := icmp.ListenPacket("udp4", source)
 	if err != nil {
-		return systemPing(target, timeout)
+		return pingFrom(target, timeout, source, dev)
 	}
 	defer conn.Close()
 
@@ -57,7 +68,7 @@ func echo(target string, timeout int) int {
 	}
 	if _, err = conn.WriteTo(packet, &net.UDPAddr{IP: ip}); err != nil {
 		if errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EACCES) {
-			return systemPing(target, timeout)
+			return pingFrom(target, timeout, source, dev)
 		}
 		return Failed
 	}
@@ -108,6 +119,10 @@ func parsePing(out []byte) int {
 // Some Linux distributions restrict ping sockets to specific groups. Only
 // invoke a system-provided ping, with literal arguments and a bounded timeout.
 func systemPing(target string, timeout int) int {
+	return pingFrom(target, timeout, "0.0.0.0", "")
+}
+
+func pingFrom(target string, timeout int, source, dev string) int {
 	ip, err := netip.ParseAddr(target)
 	if err != nil || !ip.Is4() {
 		return Unavailable
@@ -115,7 +130,11 @@ func systemPing(target string, timeout int) int {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Millisecond)
 	defer cancel()
 	for _, exe := range []string{"/sbin/ping", "/usr/bin/ping", "/bin/ping", "/usr/sbin/ping"} {
-		cmd := exec.CommandContext(ctx, exe, "-n", "-c", "1", ip.String())
+		args := []string{"-n", "-c", "1"}
+		if dev != "" {
+			args = append(args, pingSource(source, dev)...)
+		}
+		cmd := exec.CommandContext(ctx, exe, append(args, ip.String())...)
 		cmd.Env = []string{"LC_ALL=C", "PATH=/usr/sbin:/usr/bin:/sbin:/bin"}
 		out, err := cmd.CombinedOutput()
 		if ctx.Err() != nil {

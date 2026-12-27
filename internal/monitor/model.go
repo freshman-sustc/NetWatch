@@ -21,20 +21,22 @@ const (
 )
 
 type Config struct {
-	Primary   string `json:"primary"`
-	Backup    string `json:"backup"`
-	Gateway   string `json:"gateway"`
-	Host      string `json:"host"`
-	Interval  int    `json:"interval"`
-	Timeout   int    `json:"timeout"`
-	Threshold int    `json:"threshold"`
-	Retention int    `json:"retention"`
-	Tray      bool   `json:"tray"`
+	Primary   string      `json:"primary"`
+	Backup    string      `json:"backup"`
+	Gateway   string      `json:"gateway"`
+	Host      string      `json:"host"`
+	Interval  int         `json:"interval"`
+	Timeout   int         `json:"timeout"`
+	Threshold int         `json:"threshold"`
+	Retention int         `json:"retention"`
+	Tray      bool        `json:"tray"`
+	Layers    LayerConfig `json:"layers"`
 }
 
 func Defaults() Config {
 	return Config{Primary: "223.5.5.5", Backup: "119.29.29.29", Host: "www.qq.com",
-		Interval: 5, Timeout: 1500, Threshold: 150, Retention: 30, Tray: true}
+		Interval: 5, Timeout: 1500, Threshold: 150, Retention: 30, Tray: true,
+		Layers: LayerConfig{LAN: true, URL: "https://1.1.1.1/", Proxy: "http://127.0.0.1:7890", Interval: 30}}
 }
 
 var labelPattern = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
@@ -73,7 +75,7 @@ func (c Config) Validate() error {
 	if c.Retention < 1 || c.Retention > 90 {
 		return fmt.Errorf("保留期限应为 1 至 90 天")
 	}
-	return nil
+	return c.Layers.validate()
 }
 
 func netipValid(s string) bool {

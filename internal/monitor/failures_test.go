@@ -66,6 +66,7 @@ func TestSuspendAndChangeWhilePending(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.layerProbe = nil // Isolate the original Ping scheduler.
 	r.probe = func(ctx context.Context, c Config) Sample {
 		updates <- c
 		select {

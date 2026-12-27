@@ -44,6 +44,19 @@
 {{if .Events}}<table><thead><tr><th>开始时间</th><th>事件</th><th>持续时间</th><th>采样数</th><th>判断依据与建议</th></tr></thead>
 <tbody>{{range .Events}}<tr><td>{{stamp .Start}}</td><td>{{label .Kind}}</td><td>{{span .}}</td><td>{{.Count}}</td><td>{{.Hint}}</td></tr>{{end}}</tbody></table>
 {{else}}<p>此时段没有记录到异常事件。</p>{{end}}
+{{with .Layers}}{{if .Rounds}}
+<h2>三层监测 · {{.Rounds}} 轮</h2>
+<table><thead><tr><th>路径</th><th>尝试次数</th><th>成功率</th><th>平均 ms</th><th>最高 ms</th><th>抖动 ms</th><th>失败段数</th><th>无法确认</th></tr></thead>
+<tbody>
+<tr><td>局域网 Ping</td>{{template "metrics" .LAN}}</tr>
+<tr><td>直连 HTTPS</td>{{template "metrics" .Direct}}</tr>
+<tr><td>代理 HTTPS</td>{{template "metrics" .Proxied}}</tr>
+</tbody></table>
+{{if .Pairs}}<p>同轮直连与代理均成功 {{.Pairs}} 次，首字节平均差值（代理减直连）为 {{printf "%+.1f" .Delta}} ms。</p>{{end}}
+{{if .Mixed}}<p>时段内监测配置有变化，汇总包含不同配置的样本。</p>{{end}}
+<small>HTTPS 统计从请求开始到收到首字节的时间。成功需通过 TLS 校验并返回 HTTP 2xx 或 3xx。关闭或无法确认的样本不计入成功率。每段连续失败计一次，不推断整机断网。</small>
+{{end}}{{end}}
+{{define "metrics"}}<td>{{.Total}}</td><td>{{if .Total}}{{ms .SuccessRate}}%{{else}}—{{end}}</td><td>{{ms .Average}}</td><td>{{if ge .Peak 0}}{{.Peak}}{{else}}—{{end}}</td><td>{{ms .Jitter}}</td><td>{{.Incidents}}</td><td>{{.Unknown}}</td>{{end}}
 <footer>
 <p>丢包率仅针对主目标的 ICMP 请求。抖动为连续有效延迟之差的绝对值均值。系统域名解析可能使用缓存。</p>
 <p>连续两轮两个目标的 ICMP 和 TCP 443 均失败才计为一次探测中断。目标限流或防火墙也可能导致探测失败。未采样的时间不推算为断网。事件列出完整时长，累计中断仅计算与所选时段重叠的部分。</p>

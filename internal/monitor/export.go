@@ -41,7 +41,11 @@ func (s *Store) Export(path, format string, w Window) error {
 	if err := w.Validate(); err != nil {
 		return err
 	}
-	if (format != "csv" && format != "html") || !strings.EqualFold(filepath.Ext(path), "."+format) {
+	ext := format
+	if format == "layers" {
+		ext = "csv"
+	}
+	if (ext != "csv" && ext != "html") || !strings.EqualFold(filepath.Ext(path), "."+ext) {
 		return fmt.Errorf("请选择与报告格式一致的扩展名")
 	}
 	// Stage beside the destination so even a full disk won't truncate an old report.
@@ -51,7 +55,9 @@ func (s *Store) Export(path, format string, w Window) error {
 	}
 	tmp := f.Name()
 	defer os.Remove(tmp)
-	if format == "csv" {
+	if format == "layers" {
+		err = s.writeLayerCSV(f, w)
+	} else if format == "csv" {
 		err = s.writeCSV(f, w)
 	} else {
 		err = s.writeReport(f, w)
@@ -107,6 +113,7 @@ type segment struct {
 }
 type reportData struct {
 	Overview
+	Layers     LayerOverview
 	ChartStart int64
 	Chart      []segment
 	Maximum    int
@@ -120,7 +127,11 @@ func (s *Store) writeReport(out io.Writer, w Window) error {
 		return err
 	}
 	st := o.Stats
-	data := reportData{Overview: o, Maximum: max(10, st.Peak), Loss: metric(ratio(float64(st.Lost)*100, st.Total)),
+	layers, err := s.LayerOverview(w)
+	if err != nil {
+		return err
+	}
+	data := reportData{Overview: o, Layers: layers, Maximum: max(10, st.Peak), Loss: metric(ratio(float64(st.Lost)*100, st.Total)),
 		ChartStart: max(w.From, min(st.First, w.To-60000)),
 		Zone:       time.UnixMilli(w.From).Format("UTC-07:00")}
 	var prev segment

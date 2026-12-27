@@ -18,6 +18,7 @@ func TestPauseDiscardsPending(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.layerProbe = nil // Isolate the original Ping scheduler.
 	r.probe = func(ctx context.Context, c Config) Sample {
 		started <- struct{}{}
 		select {

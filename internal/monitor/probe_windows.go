@@ -4,17 +4,17 @@ import (
 	"encoding/binary"
 	"net"
 	"net/netip"
-
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
 var (
-	ipHelper  = windows.NewLazySystemDLL("iphlpapi.dll")
-	icmpOpen  = ipHelper.NewProc("IcmpCreateFile")
-	icmpSend  = ipHelper.NewProc("IcmpSendEcho")
-	icmpClose = ipHelper.NewProc("IcmpCloseHandle")
+	ipHelper     = windows.NewLazySystemDLL("iphlpapi.dll")
+	icmpOpen     = ipHelper.NewProc("IcmpCreateFile")
+	icmpSend     = ipHelper.NewProc("IcmpSendEcho")
+	icmpSendFrom = ipHelper.NewProc("IcmpSendEcho2Ex")
+	icmpClose    = ipHelper.NewProc("IcmpCloseHandle")
 )
 
 // Use the interface that actually routes to the primary target. Do not silently
@@ -64,6 +64,17 @@ func linkFor(target string) (string, int) {
 }
 
 func echo(target string, timeout int) int {
+	return echoFrom(target, timeout, nil)
+}
+
+func physicalEcho(link PhysicalLink, timeout int) int {
+	if !link.usable() {
+		return Unavailable
+	}
+	return echoFrom(link.Gateway, timeout, link.source.AsSlice())
+}
+
+func echoFrom(target string, timeout int, src []byte) int {
 	if target == "" {
 		return Skipped
 	}
@@ -80,8 +91,14 @@ func echo(target string, timeout int) int {
 	// ICMP_ECHO_REPLY starts with IPv4 address, status and RTT (three DWORDs)
 	// on both 32-bit and 64-bit Windows. Leave room for options, data and errors.
 	var reply [64]uint32
-	n, _, _ := icmpSend.Call(handle, uintptr(binary.LittleEndian.Uint32(ip)), uintptr(unsafe.Pointer(&payload[0])),
-		uintptr(len(payload)), 0, uintptr(unsafe.Pointer(&reply[0])), unsafe.Sizeof(reply), uintptr(timeout))
+	var n uintptr
+	if src == nil {
+		n, _, _ = icmpSend.Call(handle, uintptr(binary.LittleEndian.Uint32(ip)), uintptr(unsafe.Pointer(&payload[0])),
+			uintptr(len(payload)), 0, uintptr(unsafe.Pointer(&reply[0])), unsafe.Sizeof(reply), uintptr(timeout))
+	} else {
+		n, _, _ = icmpSendFrom.Call(handle, 0, 0, 0, uintptr(binary.LittleEndian.Uint32(src)), uintptr(binary.LittleEndian.Uint32(ip)),
+			uintptr(unsafe.Pointer(&payload[0])), uintptr(len(payload)), 0, uintptr(unsafe.Pointer(&reply[0])), unsafe.Sizeof(reply), uintptr(timeout))
+	}
 	if n == 0 || reply[1] != 0 {
 		return Failed
 	}

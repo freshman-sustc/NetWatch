@@ -29,15 +29,20 @@ CREATE TABLE IF NOT EXISTS incidents(
 );
 CREATE INDEX IF NOT EXISTS incident_time ON incidents(start);
 CREATE INDEX IF NOT EXISTS incident_kind ON incidents(kind,start);
-PRAGMA user_version=2;`
+CREATE TABLE IF NOT EXISTS layer_samples (
+  id INTEGER PRIMARY KEY, at INTEGER NOT NULL, data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS layer_time ON layer_samples(at);
+PRAGMA user_version=3;`
 
 const sampleCols = `at,p,b,g,d,tcp,jitter,kind,target,backup,gateway,host,interval,threshold,gap,wifi`
 
 type Store struct {
-	db     *sql.DB
-	mu     sync.Mutex
-	prev   *Sample
-	active *Incident
+	db        *sql.DB
+	mu        sync.Mutex
+	prev      *Sample
+	active    *Incident
+	lastLayer *LayerSample
 }
 
 func Open(dir string) (*Store, error) {
@@ -51,7 +56,7 @@ func Open(dir string) (*Store, error) {
 	if err = db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return fail(err)
 	}
-	if version > 2 {
+	if version > 3 {
 		return fail(fmt.Errorf("数据库版本较新，请使用更新的 NetWatch"))
 	}
 	migration := ""
@@ -111,6 +116,9 @@ func (s *Store) Prune(now time.Time, days int) error {
 	if _, err = tx.Exec("DELETE FROM samples WHERE at<?", cut); err != nil {
 		return err
 	}
+	if _, err = tx.Exec("DELETE FROM layer_samples WHERE at<?", cut); err != nil {
+		return err
+	}
 	if _, err = tx.Exec("DELETE FROM incidents WHERE end>0 AND end<?", cut); err != nil {
 		return err
 	}
@@ -120,6 +128,17 @@ func (s *Store) Prune(now time.Time, days int) error {
 func (s *Store) EndSession() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.lastLayer = nil
+	return s.endPingLocked()
+}
+
+func (s *Store) endPingSession() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.endPingLocked()
+}
+
+func (s *Store) endPingLocked() error {
 	s.prev = nil
 	if s.active != nil {
 		if _, err := s.db.Exec("UPDATE incidents SET end=last WHERE id=?", s.active.ID); err != nil {

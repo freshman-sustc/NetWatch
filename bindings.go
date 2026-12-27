@@ -53,6 +53,18 @@ func (a *App) Configure(c monitor.Config) error {
 	}
 	return a.rec.Configure(c)
 }
+func (a *App) CheckLayers() error {
+	if err := a.check(); err != nil {
+		return err
+	}
+	return a.rec.CheckLayers()
+}
+func (a *App) LayerOverview(w monitor.Window) (monitor.LayerOverview, error) {
+	if err := a.check(); err != nil {
+		return monitor.LayerOverview{}, err
+	}
+	return a.store.LayerOverview(w)
+}
 func (a *App) Overview(w monitor.Window) (monitor.Overview, error) {
 	if err := a.check(); err != nil {
 		return monitor.Overview{}, err
@@ -80,24 +92,30 @@ func (a *App) Export(w monitor.Window, format string) (string, error) {
 		return "", err
 	}
 	title := "网页报告"
+	ext := format
+	prefix := "NetWatch-"
 	switch format {
 	case "csv":
 		title = "采样明细"
+	case "layers":
+		title = "三层监测明细"
+		prefix = "NetWatch-layers-"
+		ext = "csv"
 	case "html":
 	default:
 		return "", fmt.Errorf("不支持的导出格式")
 	}
 	path, err := wr.SaveFileDialog(a.ctx, wr.SaveDialogOptions{
 		Title:                "导出" + title,
-		DefaultFilename:      "NetWatch-" + time.UnixMilli(w.To).Format("20060102-150405") + "." + format,
+		DefaultFilename:      prefix + time.UnixMilli(w.To).Format("20060102-150405") + "." + ext,
 		CanCreateDirectories: true,
-		Filters:              []wr.FileFilter{{DisplayName: title + " (*." + format + ")", Pattern: "*." + format}},
+		Filters:              []wr.FileFilter{{DisplayName: title + " (*." + ext + ")", Pattern: "*." + ext}},
 	})
 	if err != nil || path == "" {
 		return "", err
 	}
-	if !strings.EqualFold(filepath.Ext(path), "."+format) {
-		return "", fmt.Errorf("请将文件保存为 .%s 格式", format)
+	if !strings.EqualFold(filepath.Ext(path), "."+ext) {
+		return "", fmt.Errorf("请将文件保存为 .%s 格式", ext)
 	}
 	if err = a.store.Export(path, format, w); err != nil {
 		return "", err
