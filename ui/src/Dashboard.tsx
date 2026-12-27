@@ -162,7 +162,7 @@ function LinkPanel({ state, last }: { state: Status; last: Overview['latest'] })
   return (
     <section className="panel links">
       <div className="heading">
-        <h2>链路状态</h2>
+        <h2>系统路由</h2>
         {v && v.wifi >= 0 ? (
           <small className="noteWifi" title="主目标所用无线网卡的连接质量">
             <Wifi size={15} />
@@ -174,7 +174,7 @@ function LinkPanel({ state, last }: { state: Status; last: Overview['latest'] })
       </div>
       <LinkRow
         icon={Router}
-        name="本地网关"
+        name={c.gateway ? '指定网关' : '路由网关'}
         address={v?.gateway || c.gateway || (v ? '未识别' : '自动检测')}
         value={v?.g}
       />
@@ -191,10 +191,11 @@ type Props = {
   period: number
   setPeriod: (v: number) => void
   all: () => void
+  layers: () => void
   open: (e: Incident) => void
   fail: (s: string) => void
 }
-export default function Dashboard({ state, period, setPeriod, all, open, fail }: Props) {
+export default function Dashboard({ state, period, setPeriod, all, layers, open, fail }: Props) {
   const [view, setView] = useState<Overview>()
   useEffect(() => {
     let ignore = false
@@ -259,6 +260,13 @@ export default function Dashboard({ state, period, setPeriod, all, open, fail }:
         <Chart data={view} period={period} change={setPeriod} />
         <LinkPanel state={state} last={view?.latest ?? null} />
       </div>
+      {state.layer?.route === 'virtual' && (
+        <button className="routeHint" onClick={layers}>
+          <Network size={16} />
+          主目标经虚拟网卡访问，Ping 数据可能受 TUN 或 VPN 影响。<b>查看三层监测</b>
+          <ArrowRight size={15} />
+        </button>
+      )}
       <section className="panel events">
         <div className="heading">
           <h2>

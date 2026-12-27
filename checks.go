@@ -18,11 +18,32 @@ import (
 // Package checks use isolated temporary data. They never touch the user's
 // history, and use either loopback or documentation addresses.
 func seedSmokeData(store *monitor.Store) error {
+	c := monitor.Defaults()
+	c.Layers.Direct = true
+	c.Layers.ViaProxy = true
+	c.Layers.URL = "https://example.org/"
+	if err := store.SaveConfig(c); err != nil {
+		return err
+	}
 	start := time.Now().Add(-15 * time.Second).UnixMilli()
 	for i, ms := range []int{15, 173, 20} {
 		_, err := store.Record(monitor.Sample{At: start + int64(i)*5000, Primary: "192.0.2.1", Backup: "192.0.2.2", Gateway: "192.0.2.3", Host: "example.org",
 			P: ms, B: 25, G: 2, D: 3, TCP: monitor.Skipped, Interval: 5, Threshold: 150, WiFi: monitor.Skipped})
 		if err != nil {
+			return err
+		}
+	}
+	for i := range 3 {
+		direct := monitor.WebResult{State: "ok", Code: 200, DNS: 2, Connect: 9, Tunnel: monitor.Skipped, TLS: 18, TTFB: 52 + i}
+		proxy := monitor.WebResult{State: "ok", Code: 204, DNS: monitor.Skipped, Connect: 1, Tunnel: 40, TLS: 28, TTFB: 102 + i}
+		if i == 1 {
+			proxy = monitor.WebResult{State: "failed", Phase: "connect", Reason: "代理端口连接失败", DNS: monitor.Skipped, Tunnel: monitor.Skipped, TLS: monitor.Skipped, TTFB: monitor.Skipped}
+		}
+		if _, err := store.RecordLayers(monitor.LayerSample{
+			At: start - 60000 + int64(i)*30000, Interval: 30, URL: c.Layers.URL, Proxy: c.Layers.Proxy,
+			Link:  monitor.PhysicalLink{Name: "ethernet", Kind: "ethernet", Gateway: "192.0.2.3", WiFi: monitor.Skipped},
+			Route: "virtual", LAN: 2, Direct: direct, Proxied: proxy,
+		}); err != nil {
 			return err
 		}
 	}
@@ -61,12 +82,22 @@ func selfTest() error {
 	if o.Stats.Total != 3 || o.Stats.Peak != 173 || len(o.Events) != 1 || o.Events[0].Kind != monitor.Slow {
 		return fmt.Errorf("incorrect sample aggregation")
 	}
+	layers, err := store.LayerOverview(w)
+	if err != nil {
+		return err
+	}
+	if layers.Rounds != 3 || layers.Pairs != 2 || layers.Delta != 50 || len(layers.Events) != 1 || layers.Events[0].Recovered == 0 {
+		return fmt.Errorf("incorrect three-layer aggregation")
+	}
+	if err = store.Export(filepath.Join(dir, "NetWatch-layers.csv"), "layers", w); err != nil {
+		return err
+	}
 	for _, ext := range []string{"html", "csv"} {
 		if err = store.Export(filepath.Join(dir, "NetWatch."+ext), ext, w); err != nil {
 			return err
 		}
 	}
-	fmt.Printf("NetWatch %s %s/%s: loopback, SQLite, HTML and CSV passed\n", version, runtime.GOOS, runtime.GOARCH)
+	fmt.Printf("NetWatch %s %s/%s: loopback, three layers, SQLite, HTML and CSV passed\n", version, runtime.GOOS, runtime.GOARCH)
 	return nil
 }
 
@@ -94,10 +125,17 @@ func (a *App) testDesktop(opts *options.App) error {
 						!document.querySelector('button.eventRow')) return
 					clearInterval(timer)
 					document.querySelectorAll('nav button')[1].click()
-					const historyTimer = setInterval(() => {
+					const layerTimer = setInterval(() => {
+						if (document.querySelectorAll('.layerCard').length !== 3 ||
+							!document.querySelector('.layerEvent .positive') ||
+							!document.querySelector('.stageSum')?.textContent.includes('54 ms')) return
+						clearInterval(layerTimer)
+						document.querySelectorAll('nav button')[2].click()
+						const historyTimer = setInterval(() => {
 						if (document.querySelectorAll('button.sampleRow').length !== 3) return
 						clearInterval(historyTimer)
 						window.go.main.SmokeCheck.Complete()
+						}, 100)
 					}, 100)
 				}, 100)
 			})()
@@ -112,8 +150,8 @@ func (a *App) testDesktop(opts *options.App) error {
 		return err
 	}
 	if !check.ok.Load() {
-		return fmt.Errorf("UI ended before the dashboard and history were verified")
+		return fmt.Errorf("UI ended before the dashboard, three layers and history were verified")
 	}
-	fmt.Printf("NetWatch %s %s/%s: native WebView, chart, event and history passed\n", version, runtime.GOOS, runtime.GOARCH)
+	fmt.Printf("NetWatch %s %s/%s: native WebView, three layers, chart, event and history passed\n", version, runtime.GOOS, runtime.GOARCH)
 	return nil
 }

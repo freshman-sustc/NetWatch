@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { CircleHelp, Database, RotateCcw, Save } from 'lucide-react'
 import { api, type Config, type Desktop } from './api'
 import { Dialog } from './Widgets'
+import { LayerFields } from './LayerSettings'
 
 export default function Settings({
   value,
@@ -91,9 +92,13 @@ export default function Settings({
         <div className="fields">
           {text('primary', '主目标 IPv4', '用于统计延迟、抖动和 ICMP 丢包率')}
           {text('backup', '备用目标 IPv4', '用于交叉验证，建议选择另一条网络路径')}
-          {text('gateway', '本地网关 IPv4', '留空后，按主目标的路由自动检测')}
+          {text('gateway', '概览网关 IPv4', '留空按主目标路由检测，不改变三层监测的实体网关')}
           {text('host', 'DNS 测试域名', '使用系统解析，可能命中本机缓存')}
         </div>
+      </section>
+      <section className="panel">
+        <h2>三层监测</h2>
+        <LayerFields value={c.layers} change={(layers) => setC({ ...c, layers })} />
       </section>
       <section className="panel">
         <h2>采样与存储</h2>

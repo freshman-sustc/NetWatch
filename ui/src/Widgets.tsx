@@ -46,15 +46,17 @@ export function Dialog({
 
 export function ExportDialog({
   initial,
+  layers,
   close,
   notify,
 }: {
   initial: Span
+  layers: boolean
   close: () => void
   notify: (m: string) => void
 }) {
   const [w, setW] = useState(initial)
-  const [format, setFormat] = useState<'html' | 'csv'>('html')
+  const [format, setFormat] = useState<'html' | 'csv' | 'layers'>(layers ? 'layers' : 'html')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   async function save() {
@@ -97,16 +99,23 @@ export function ExportDialog({
       <button className="format" aria-pressed={format === 'html'} onClick={() => setFormat('html')}>
         <FileChartColumn size={24} />
         <span>
-          <b>网页报告 · HTML</b>含趋势图和事件分析，省略地址和域名，可打印
+          <b>网页报告 · HTML</b>含趋势、异常和三层汇总，省略地址、域名和备注
         </span>
         {format === 'html' && <Check size={17} />}
       </button>
       <button className="format" aria-pressed={format === 'csv'} onClick={() => setFormat('csv')}>
         <FileSpreadsheet size={24} />
         <span>
-          <b>采样明细 · CSV</b>包含所选时段全部采样、IP 地址和解析域名
+          <b>采样明细 · CSV</b>含系统路由 Ping、IP 地址和解析域名
         </span>
         {format === 'csv' && <Check size={17} />}
+      </button>
+      <button className="format" aria-pressed={format === 'layers'} onClick={() => setFormat('layers')}>
+        <FileSpreadsheet size={24} />
+        <span>
+          <b>三层监测 · CSV</b>含每轮分段耗时、网卡、网关、网址、代理地址和备注
+        </span>
+        {format === 'layers' && <Check size={17} />}
       </button>
       {err && (
         <p className="negative" role="alert">

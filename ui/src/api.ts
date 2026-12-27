@@ -8,6 +8,71 @@ export type Config = {
   threshold: number
   retention: number
   tray: boolean
+  layers: LayerConfig
+}
+export type LayerConfig = {
+  lan: boolean
+  direct: boolean
+  viaProxy: boolean
+  proxy: string
+  label: string
+  url: string
+  interval: number
+}
+export type CheckState = 'ok' | 'off' | 'failed' | 'unavailable'
+export type WebResult = {
+  state: CheckState
+  phase: string
+  reason: string
+  dns: number
+  connect: number
+  tunnel: number
+  tls: number
+  ttfb: number
+  code: number
+}
+export type LayerSample = {
+  at: number
+  gap: boolean
+  interval: number
+  url: string
+  proxy: string
+  label: string
+  route: 'physical' | 'virtual' | 'unknown'
+  link: { name: string; gateway: string; kind: string; wifi: number }
+  lan: number
+  direct: WebResult
+  proxied: WebResult
+}
+export type LayerStats = {
+  total: number
+  failed: number
+  unknown: number
+  incidents: number
+  successRate: number
+  average: number
+  peak: number
+  jitter: number
+}
+export type PathKey = 'lan' | 'direct' | 'proxied'
+export type LayerEvent = {
+  layer: PathKey
+  start: number
+  last: number
+  recovered: number
+  count: number
+  reason: string
+  phase: string
+  code: number
+  label: string
+}
+export type LayerOverview = Record<PathKey, LayerStats> & {
+  rounds: number
+  mixed: boolean
+  pairs: number
+  delta: number
+  recent: LayerSample[]
+  events: LayerEvent[]
 }
 export type Kind = 'ok' | 'slow' | 'unreachable' | 'outage' | 'loss' | 'dns'
 export type Sample = {
@@ -39,7 +104,15 @@ export type Incident = {
   hint: string
 }
 export type Span = { from: number; to: number }
-export type Status = { config: Config; paused: boolean; error: string; live: Sample | null }
+export type Status = {
+  config: Config
+  paused: boolean
+  error: string
+  live: Sample | null
+  layer: LayerSample | null
+  layerError: string
+  measuring: boolean
+}
 export type Point = {
   at: number
   p: number
@@ -87,10 +160,12 @@ interface API {
   DataDirectory(): Promise<string>
   SetPaused(v: boolean): Promise<void>
   Configure(c: Config): Promise<void>
+  CheckLayers(): Promise<void>
+  LayerOverview(w: Span): Promise<LayerOverview>
   Overview(w: Span): Promise<Overview>
   Events(p: Page): Promise<Results<Incident>>
   Samples(p: Page): Promise<Results<Sample>>
-  Export(w: Span, format: 'html' | 'csv'): Promise<string>
+  Export(w: Span, format: 'html' | 'csv' | 'layers'): Promise<string>
   ExitApp(): Promise<void>
 }
 declare global {

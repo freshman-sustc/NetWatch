@@ -22,7 +22,7 @@ var assets embed.FS
 //go:embed assets/netwatch.png
 var appIcon []byte
 
-const version = "1.1.0"
+const version = "1.2.0"
 
 type App struct {
 	ctx       context.Context

@@ -1,0 +1,447 @@
+button.routeHint,
+.layerDiagnosis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid color-mix(in srgb, var(--blue) 17%, var(--line));
+  background: color-mix(in srgb, var(--active) 72%, var(--panel));
+  border-radius: 12px;
+  padding: 13px 18px;
+  color: var(--secondary);
+  font-size: 13px;
+  text-align: left;
+}
+.routeHint b,
+.layerDiagnosis button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.routeHint b,
+.routeHint svg,
+.layerDiagnosis svg,
+.layerDiagnosis b {
+  color: var(--blue);
+}
+.layerDiagnosis b {
+  margin-right: 14px;
+  font-weight: 600;
+}
+.layerDiagnosis {
+  line-height: 1.65;
+}
+.layerDiagnosis p {
+  font-size: 12px;
+}
+.layerTools,
+.layerFoot,
+.layerReading,
+.layerNumbers,
+.stageValues,
+.stageValues span,
+.stageTrack,
+.strips {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.layerGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.layerCard {
+  padding: 18px 20px 13px;
+  display: flex;
+  flex-direction: column;
+}
+.lan {
+  --path: var(--teal);
+}
+.direct {
+  --path: var(--blue);
+}
+.proxied {
+  --path: var(--purple);
+}
+.layerCard h2 {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.layerCard h2 svg {
+  color: var(--path);
+}
+.layerReading {
+  margin: 13px 0 3px;
+  gap: 5px;
+}
+.layerReading strong {
+  font-size: 34px;
+  letter-spacing: -1px;
+  line-height: 1.15;
+  font-weight: 620;
+}
+.layerReading .noReading {
+  color: var(--muted);
+  font-weight: 400;
+}
+.layerReading small {
+  font-size: 14px;
+  align-self: end;
+  margin-bottom: 4px;
+}
+.layerReading span,
+.layerReading button {
+  margin-left: auto;
+  font-size: 12px;
+}
+.layerReading span {
+  color: var(--secondary);
+}
+.layerHint,
+.layerEvent span,
+.stageSum small,
+.layerEvent time {
+  display: block;
+  white-space: nowrap;
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+p.layerHint {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.layerCard[data-state='failed'] .layerHint {
+  color: var(--red);
+}
+.strips {
+  height: 29px;
+  align-items: flex-end;
+  margin: 14px 0 11px;
+  gap: 2px;
+}
+.strips span,
+.strips i {
+  height: 100%;
+  background: var(--line);
+  border-radius: 2px;
+  flex: 1;
+}
+.strips i {
+  max-width: 13px;
+}
+.strips i[data-check='ok'] {
+  background: var(--path);
+  opacity: 0.85;
+}
+.strips i[data-check='failed'] {
+  background: var(--red);
+}
+.strips i[data-check='unavailable'] {
+  background: var(--amber);
+}
+.strips i:hover {
+  opacity: 0.58;
+}
+.strips span {
+  background: repeating-linear-gradient(to right, var(--line) 0px 5px, transparent 5px 7px);
+}
+.layerNumbers,
+.layerFoot {
+  justify-content: space-between;
+}
+.layerNumbers small {
+  font-size: 12px;
+}
+.historyOnly {
+  font-size: 11px;
+  display: block;
+  margin-top: 8px;
+}
+.layerCard .layerHint {
+  margin-bottom: auto;
+}
+.layerNumbers b {
+  display: block;
+  margin-top: 3px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.layerFoot {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--secondary);
+}
+.layerHistory {
+  overflow: hidden;
+}
+.layerHistory .heading {
+  padding: 14px 19px;
+}
+.layerHistory select {
+  height: 32px;
+  font-size: 12px;
+}
+.layerHistory .empty {
+  min-height: 86px;
+  font-size: 13px;
+}
+.layerScroll {
+  max-height: 350px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.layerEvent,
+.layerLog {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+}
+.layerEvent {
+  grid-template-columns: 105px 153px 1fr 53px 189px;
+}
+.layerEvent small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.layerEvent b {
+  color: var(--path);
+  font-weight: 550;
+}
+.layerLog {
+  grid-template-columns: 165px repeat(3, minmax(0, 1fr)) 100px 16px;
+}
+.layerLog span {
+  color: var(--label);
+}
+.layerLog.tableHead,
+.layerEvent.tableHead {
+  position: sticky;
+  top: 0;
+  font-size: 12px;
+}
+.layerLog.tableHead span,
+.layerLog span:last-of-type {
+  color: inherit;
+}
+.layerLog svg {
+  color: var(--muted);
+}
+button.layerLog:hover {
+  background: var(--hover);
+}
+.layerHelp,
+.breakdown {
+  padding: 17px 20px;
+}
+.breakdown p.layerHint {
+  margin-top: 5px;
+}
+.delta {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.delta b {
+  font-size: 14px;
+  color: var(--text);
+}
+.stageLine {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1fr) 135px;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+.stageTrack {
+  height: 12px;
+  gap: 0;
+  border-radius: 4px;
+  background: var(--well);
+  overflow: hidden;
+}
+.stageTrack i {
+  height: 100%;
+}
+.stageValues {
+  margin-top: 7px;
+  gap: 8px 19px;
+  flex-wrap: wrap;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.stageValues span {
+  gap: 5px;
+  white-space: nowrap;
+}
+.stageValues i {
+  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+}
+.stageValues b {
+  color: var(--text);
+  font-weight: 550;
+}
+.stageLine i.dns {
+  background: var(--teal);
+}
+.stageLine i.connect {
+  background: var(--blue);
+}
+.stageLine i.tunnel {
+  background: var(--amber);
+}
+.stageLine i.tls {
+  background: var(--purple);
+}
+.stageLine i.wait {
+  background: #76a6dc;
+}
+.stageSum {
+  text-align: right;
+  min-width: 0;
+}
+.stageSum b {
+  font-size: 16px;
+}
+.stageSum small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.layerHelp p,
+.layerDetail p {
+  line-height: 1.65;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.layerDetail .breakdown {
+  margin-top: 14px;
+}
+.layerDetail .breakdown .layerHint {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.panel.layerHelp {
+  padding-block: 15px;
+}
+.layerFields .switch {
+  flex-shrink: 0;
+}
+.layerFields .settingRow {
+  gap: 16px;
+}
+.layerFields .fields label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.layerFields .fields small {
+  line-height: 1.48;
+}
+dialog:has(.layerForm),
+dialog:has(.layerDetail) {
+  width: 660px;
+}
+.layerForm .settingRow {
+  padding-top: 12px;
+  margin: 12px 0;
+}
+.layerForm .fields {
+  gap: 13px 18px;
+}
+.layerForm .settingRow p {
+  margin-top: 3px;
+}
+.layerDetail .stageLine {
+  grid-template-columns: 32px 1fr 98px;
+  gap: 10px;
+}
+@media (max-width: 1120px) {
+  .layerCard {
+    padding: 16px 15px 12px;
+  }
+  .layerCard .heading {
+    gap: 4px;
+  }
+  .layerGrid {
+    gap: 11px;
+  }
+  .layerNumbers {
+    gap: 5px;
+  }
+  .layerControls .btn {
+    padding-inline: 12px;
+  }
+  .layerEvent,
+  .layerLog {
+    padding-inline: 14px;
+    font-size: 12px;
+    gap: 7px;
+  }
+  .layerEvent {
+    grid-template-columns: 80px 135px minmax(0, 1fr) 42px 162px;
+  }
+  .layerLog {
+    grid-template-columns: 143px repeat(3, minmax(0, 1fr)) 88px 15px;
+  }
+  .stageValues {
+    gap: 6px 11px;
+  }
+  .stageLine {
+    grid-template-columns: 38px minmax(0, 1fr) 107px;
+    gap: 10px;
+  }
+}
+@media (max-width: 970px) {
+  .layerCard {
+    padding: 13px 11px 10px;
+  }
+  .layerCard h2 {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .layerGrid {
+    gap: 9px;
+  }
+  .layerNumbers small,
+  .layerFoot {
+    font-size: 11px;
+  }
+  .layerReading strong {
+    font-size: 28px;
+  }
+  .layerReading small {
+    font-size: 12px;
+  }
+  .strips {
+    gap: 1px;
+  }
+  .layerNumbers b {
+    font-size: 14px;
+  }
+  .layerDiagnosis,
+  button.routeHint {
+    padding: 10px 13px;
+    font-size: 12px;
+  }
+  .stageValues {
+    font-size: 11px;
+    gap: 6px 8px;
+  }
+  .stageLine {
+    grid-template-columns: 30px minmax(0, 1fr) 98px;
+  }
+  .layerEvent {
+    grid-template-columns: 70px 126px minmax(0, 1fr) 35px 152px;
+  }
+}
